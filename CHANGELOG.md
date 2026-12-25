@@ -1,5 +1,13 @@
 # What changed
 
+## 1.0.0
+
+- Back up everything to one file, for example in Google Drive, and restore it on this or a new phone. DIVIDE always asks before it replaces anything, and you can undo it.
+- A quiet reminder on Home about once a month to make a backup.
+- Lock DIVIDE with your fingerprint or phone PIN. Turn it on in Settings.
+- A new black and orange icon and opening screen.
+- Tested for the new year, months without a salary, very large amounts, large text, and small and large screens.
+
 ## 0.8.0
 
 - Smoother movement everywhere: screens slide in like on a spring, and swiping back follows your finger.
