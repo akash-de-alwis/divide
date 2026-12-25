@@ -1,5 +1,14 @@
 # What changed
 
+## 0.4.0
+
+- Create divides such as Transport, Food and Savings, each with its own icon and colour.
+- Give each divide a fixed amount or a percentage of your income.
+- Add sub-items inside a divide, with a warning if they need more than it has.
+- See your unallocated money on Home and Divides, with a warning if you divide more than your income.
+- Start a new month by copying the divides of an earlier month in one tap. Past months never change.
+- Drag divides into the order you like.
+
 ## 0.3.0
 
 - Your real salary: add it for any month, on any day, and change it later.
