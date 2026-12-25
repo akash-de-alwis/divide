@@ -6,10 +6,13 @@
         android:label="DIVIDE"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- singleTask makes "Open" work after an update. The installer runs in this
+             app's task, and older Android versions (seen on 11) would otherwise only
+             bring that task forward, then close it, without starting the app. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
