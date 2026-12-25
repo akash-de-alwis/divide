@@ -1,5 +1,13 @@
 # What changed
 
+## 1.1.0
+
+- New divides are Auto: the amount is always the total of the sub-items, and changes when you add, edit or remove one.
+- A sub-item can be left without an amount until you know the cost. You can already add costs to it, and it never counts as overspent.
+- Fixed amount and Percentage are still there. To switch an old divide, open it, tap the pencil and choose Auto. DIVIDE shows both amounts and asks first if they differ.
+- Copying last month keeps Auto divides and empty sub-items.
+- Your saved months stay exactly as they are.
+
 ## 1.0.0
 
 - Back up everything to one file, for example in Google Drive, and restore it on this or a new phone. DIVIDE always asks before it replaces anything, and you can undo it.
