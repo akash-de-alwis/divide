@@ -20,8 +20,7 @@ const food = DivideDetails(
   icon: DivideIcon.food,
   colour: DivideColour.green,
   kind: DivideKind.spending,
-  isPercent: false,
-  amount: 30000,
+  fixedCents: 30000,
 );
 
 /// 20% of the income.
@@ -30,8 +29,15 @@ const savings = DivideDetails(
   icon: DivideIcon.savings,
   colour: DivideColour.blue,
   kind: DivideKind.savings,
-  isPercent: true,
-  amount: 2000,
+  percentPoints: 2000,
+);
+
+/// The total of its sub-items.
+const auto = DivideDetails(
+  name: 'Transport',
+  icon: DivideIcon.bus,
+  colour: DivideColour.teal,
+  kind: DivideKind.spending,
 );
 
 AppDatabase memoryDatabase() {

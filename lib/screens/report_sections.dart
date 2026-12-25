@@ -301,11 +301,17 @@ class _SharesCardState extends State<_SharesCard> {
     final MonthReport(:record, :whole) = widget.report;
     final shares = [
       for (final divide in record.divides)
-        (name: divide.name, cents: divide.cents, color: divide.colour.color),
+        (
+          name: divide.name,
+          cents: divide.cents,
+          text: divide.plannedText(context),
+          color: divide.colour.color,
+        ),
       if (record.unallocated > 0)
         (
           name: 'Unallocated',
           cents: record.unallocated,
+          text: context.money(record.unallocated),
           color: AppColors.iconCircle,
         ),
     ];
@@ -313,10 +319,13 @@ class _SharesCardState extends State<_SharesCard> {
       final i? when i < shares.length => i,
       _ => null,
     };
-    final (name, cents) = switch (selected) {
-      final i? => (shares[i].name, shares[i].cents),
-      null when whole > record.total => ('Planned', whole),
-      null => ('Income', whole),
+    final (name, cents, text) = switch (selected) {
+      final i? => (shares[i].name, shares[i].cents, shares[i].text),
+      null => (
+        whole > record.total ? 'Planned' : 'Income',
+        whole,
+        context.money(whole),
+      ),
     };
     return _Section(
       title: 'How it was divided',
@@ -346,7 +355,7 @@ class _SharesCardState extends State<_SharesCard> {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        context.money(cents),
+                        text,
                         style: appText(
                           17,
                           weight: FontWeight.w700,
@@ -370,7 +379,7 @@ class _SharesCardState extends State<_SharesCard> {
         for (final (i, share) in shares.indexed)
           _ShareRow(
             name: share.name,
-            cents: share.cents,
+            text: share.text,
             percent: percentOf(share.cents, whole),
             color: share.color,
             selected: i == selected,
@@ -399,7 +408,7 @@ class _SharesCardState extends State<_SharesCard> {
 class _ShareRow extends StatelessWidget {
   const _ShareRow({
     required this.name,
-    required this.cents,
+    required this.text,
     required this.percent,
     required this.color,
     required this.selected,
@@ -407,7 +416,9 @@ class _ShareRow extends StatelessWidget {
   });
 
   final String name;
-  final int cents;
+
+  /// The amount as written.
+  final String text;
   final int percent;
   final Color color;
   final bool selected;
@@ -451,7 +462,7 @@ class _ShareRow extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
               child: Text(
-                context.money(cents),
+                text,
                 style: appText(
                   14,
                   weight: FontWeight.w700,
@@ -517,6 +528,7 @@ class _DivideHeader extends StatelessWidget {
           title: divide?.name ?? 'No divide',
           subtitle: switch (divide) {
             null => 'Not planned',
+            DivideRecord(notSet: true) => notSetYet,
             DivideRecord(cents: 0) => 'Plan not known yet',
             DivideRecord(:final cents) => 'of ${context.money(cents)}',
           },
@@ -556,37 +568,7 @@ class _DivideDetails extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (divide != null) ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 10,
-            children: [
-              Expanded(
-                child: Figure(
-                  label: 'Planned',
-                  value: context.money(divide.cents),
-                  onLight: true,
-                ),
-              ),
-              Expanded(
-                child: Figure(
-                  label: divide.spentLabel,
-                  value: context.money(divide.spent),
-                  onLight: true,
-                ),
-              ),
-              Expanded(
-                child: Figure(
-                  label: divide.remainingLabel,
-                  value: switch (divide.remaining) {
-                    final remaining? => context.money(remaining.abs()),
-                    null => '–',
-                  },
-                  warn: divide.isOverspent,
-                  onLight: true,
-                ),
-              ),
-            ],
-          ),
+          SpentFigures(divide: divide),
           const SizedBox(height: 14),
         ],
         for (final item in report.items) ...[
@@ -621,6 +603,7 @@ class _ItemHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = report.item;
+    final planned = item?.cents;
     final spent = context.money(report.spent);
     return Container(
       margin: const EdgeInsets.only(bottom: 4),
@@ -649,10 +632,14 @@ class _ItemHeader extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
               child: Text(
-                item == null ? spent : '$spent of ${context.money(item.cents)}',
+                switch ((item, planned)) {
+                  (null, _) => spent,
+                  (_, null) => '$spent • $noAmountSet',
+                  (_, final planned?) => '$spent of ${context.money(planned)}',
+                },
                 style: appText(
                   12.5,
-                  color: item != null && !isSavings && report.spent > item.cents
+                  color: planned != null && !isSavings && report.spent > planned
                       ? AppColors.warning
                       : AppColors.mutedOnLight,
                 ),

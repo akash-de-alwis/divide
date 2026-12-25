@@ -23,10 +23,13 @@ import 'entries_screen.dart';
 import 'log_row.dart';
 
 /// For example "Savings • 25%", short enough to fit beside the amount.
-String describeDivide(DivideRecord divide) => switch (divide.percent) {
-  final percent? => '${divide.kind.label} • ${formatPercent(percent)}',
-  null => '${divide.kind.label} • Fixed',
-};
+String describeDivide(DivideRecord divide) {
+  final amount = switch (divide.percent) {
+    final percent? => formatPercent(percent),
+    null => divide.isAuto ? 'Auto' : 'Fixed',
+  };
+  return '${divide.kind.label} • $amount';
+}
 
 /// One divide with its sub-items.
 class DivideScreen extends StatefulWidget {
@@ -122,29 +125,41 @@ class _DivideScreenState extends State<DivideScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  divide.remainingLabel,
+                  divide.notSet ? 'Planned' : divide.remainingLabel,
                   style: appText(14, color: AppColors.mutedOnDark),
                 ),
                 const SizedBox(height: 2),
-                BalanceText(
-                  cents: (divide.remaining ?? 0).abs(),
-                  size: 40,
-                  color: divide.isOverspent
-                      ? AppColors.warningOnDark
-                      : AppColors.white,
-                ),
+                if (divide.notSet)
+                  Text(
+                    notSetYet,
+                    style: appText(
+                      32,
+                      weight: FontWeight.w600,
+                      letterSpacing: -1,
+                      color: AppColors.white,
+                    ),
+                  )
+                else
+                  BalanceText(
+                    cents: (divide.remaining ?? 0).abs(),
+                    size: 40,
+                    color: divide.isOverspent
+                        ? AppColors.warningOnDark
+                        : AppColors.white,
+                  ),
                 const SizedBox(height: 12),
                 SpentLine(divide: divide, onDark: true),
                 const SizedBox(height: 14),
                 Row(
                   spacing: 12,
                   children: [
-                    Expanded(
-                      child: Figure(
-                        label: 'Planned',
-                        value: context.money(divide.cents),
+                    if (!divide.notSet)
+                      Expanded(
+                        child: Figure(
+                          label: 'Planned',
+                          value: context.money(divide.cents),
+                        ),
                       ),
-                    ),
                     Expanded(
                       child: Figure(
                         label: divide.spentLabel,
@@ -153,6 +168,7 @@ class _DivideScreenState extends State<DivideScreen> {
                     ),
                   ],
                 ),
+                UnplannedNote(divide: divide, onDark: true),
                 const SizedBox(height: 16),
                 ActionPill(
                   icon: Icons.add_rounded,
@@ -186,7 +202,12 @@ class _SubItemsCard extends StatelessWidget {
 
   /// For example "Rs 100.00 left", short enough to fit beside the plan.
   String _left(BuildContext context, SubItem item) {
-    final left = item.cents - divide.spentOn(item);
+    final spent = divide.spentOn(item);
+    final planned = item.cents;
+    if (planned == null) {
+      return '${context.money(spent)} ${divide.isSavings ? 'saved' : 'spent'}';
+    }
+    final left = planned - spent;
     return switch ((left >= 0, divide.isSavings)) {
       (true, false) => '${context.money(left)} left',
       (true, true) => '${context.money(left)} left to save',
@@ -215,8 +236,11 @@ class _SubItemsCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: Text(
-                'Split ${divide.name} into smaller parts if you like, '
-                'such as Bus and Train inside Transport.',
+                divide.isAuto
+                    ? 'Add the parts of ${divide.name}, such as Bus and Train '
+                          'inside Transport. Their total becomes its amount.'
+                    : 'Split ${divide.name} into smaller parts if you like, '
+                          'such as Bus and Train inside Transport.',
                 textAlign: TextAlign.center,
                 style: appText(14, color: AppColors.mutedOnLight, height: 1.4),
               ),
@@ -228,8 +252,15 @@ class _SubItemsCard extends StatelessWidget {
               icon: divide.icon.data,
               title: item.name,
               subtitle: _left(context, item),
-              warn: divide.spentOn(item) > item.cents && !divide.isSavings,
-              value: context.money(item.cents),
+              warn: switch (item.cents) {
+                final cents? =>
+                  divide.spentOn(item) > cents && !divide.isSavings,
+                null => false,
+              },
+              value: switch (item.cents) {
+                final cents? => context.money(cents),
+                null => noAmountSet,
+              },
               onTap: () => showSubItemSheet(context, divide, item),
             ),
           ),
@@ -243,7 +274,8 @@ class _SubItemsCard extends StatelessWidget {
   }
 }
 
-/// The sub-items' total against the divide, with a warning when it is higher.
+/// The sub-items' total. It is the amount of an Auto divide; any other divide
+/// is compared with it, with a warning when the total is higher.
 class SubItemsTotal extends StatelessWidget {
   const SubItemsTotal({super.key, required this.divide});
 
@@ -253,33 +285,52 @@ class SubItemsTotal extends StatelessWidget {
   Widget build(BuildContext context) {
     final over = divide.overBy;
     final total = context.money(divide.itemsTotal);
+    final empty = divide.emptyItems;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ProgressLine(
-          value: divide.cents == 0 ? 0 : divide.itemsTotal / divide.cents,
-          color: over > 0 ? AppColors.warning : divide.colour.color,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          divide.cents == 0
-              ? 'Sub-items: $total'
-              : 'Sub-items: $total of ${context.money(divide.cents)}',
-          style: appText(12.5, color: AppColors.mutedOnLight),
-        ),
-        if (over > 0) ...[
-          const SizedBox(height: 10),
-          SubItemsWarning(divide: divide),
-        ] else if (divide.cents > 0) ...[
-          const SizedBox(height: 2),
+        if (divide.isAuto)
           Text(
-            '${context.money(divide.left)} not given to a sub-item',
-            style: appText(12.5, weight: FontWeight.w600, color: AppColors.ink),
+            'Total of sub-items: ${divide.plannedText(context)}',
+            style: appText(13, weight: FontWeight.w600, color: AppColors.ink),
+          )
+        else
+          ..._compared(context, total, over),
+        if (empty > 0) ...[
+          const SizedBox(height: 4),
+          Text(
+            '$empty ${empty == 1 ? 'sub-item has' : 'sub-items have'} '
+            'no amount yet',
+            style: appText(12.5, color: AppColors.mutedOnLight),
           ),
         ],
       ],
     );
   }
+
+  List<Widget> _compared(BuildContext context, String total, int over) => [
+    ProgressLine(
+      value: divide.cents == 0 ? 0 : divide.itemsTotal / divide.cents,
+      color: over > 0 ? AppColors.warning : divide.colour.color,
+    ),
+    const SizedBox(height: 8),
+    Text(
+      divide.cents == 0
+          ? 'Sub-items: $total'
+          : 'Sub-items: $total of ${context.money(divide.cents)}',
+      style: appText(12.5, color: AppColors.mutedOnLight),
+    ),
+    if (over > 0) ...[
+      const SizedBox(height: 10),
+      SubItemsWarning(divide: divide),
+    ] else if (divide.cents > 0) ...[
+      const SizedBox(height: 2),
+      Text(
+        '${context.money(divide.left)} not given to a sub-item',
+        style: appText(12.5, weight: FontWeight.w600, color: AppColors.ink),
+      ),
+    ],
+  ];
 }
 
 class SubItemsWarning extends StatelessWidget {

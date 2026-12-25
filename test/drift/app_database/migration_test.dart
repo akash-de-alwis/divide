@@ -1,5 +1,5 @@
 // dart format width=80
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show GeneratedDatabase, driftRuntimeOptions;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:divide/data/app_database.dart';
 import 'package:divide/data/app_store.dart';
@@ -11,6 +11,7 @@ import '../../helpers.dart';
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -114,6 +115,77 @@ void main() {
       ),
     );
     expect(store.record(december).divides.first.remaining, 25000);
+    await db.close();
+  });
+
+  test('1.0.0 data stays exactly as it was, and can become Auto', () async {
+    final schema = await verifier.schemaAt(3);
+    final old = v3.DatabaseAtV3(schema.newConnection());
+    const added = '2026-12-25T10:00:00.000 +05:30';
+    for (final sql in [
+      "INSERT INTO months VALUES (202611, 15000000, '$added'), "
+          "(202612, 100001, '$added')",
+      "INSERT INTO incomes VALUES (7, 202612, 250050, 'Bonus', '$added')",
+      "INSERT INTO divides VALUES (3, 202611, 1, 'Food', 'food', 'green', "
+          "'spending', 30000, NULL), (4, 202611, 0, 'Savings', 'savings', "
+          "'blue', 'savings', NULL, 3333), (8, 202612, 0, 'Food', 'food', "
+          "'green', 'spending', 30000, NULL)",
+      "INSERT INTO sub_items VALUES (9, 3, 'Rice', 20000), "
+          "(12, 8, 'Rice', 45000), (13, 8, 'Tea', 1)",
+      "INSERT INTO entries VALUES (1, 202611, 3, 9, 700, 0, 20261105, 'A'), "
+          "(2, 202611, 4, NULL, 50, 1, 20261106, ''), "
+          "(5, 202612, 8, 12, 800, 0, 20261201, 'B'), "
+          "(6, 202612, NULL, NULL, 900, 0, 20261202, '')",
+      "INSERT INTO settings VALUES ('name', 'Nimal')",
+    ]) {
+      await old.customStatement(sql);
+    }
+    const tables = [
+      'months',
+      'incomes',
+      'divides',
+      'sub_items',
+      'entries',
+      'settings',
+    ];
+    Future<List<Object>> rows(GeneratedDatabase db) async => [
+      for (final table in tables)
+        for (final row
+            in await db.customSelect('SELECT * FROM $table ORDER BY 1').get())
+          row.data,
+    ];
+    final before = await rows(old);
+    expect(before, hasLength(14));
+    await old.close();
+
+    final db = AppDatabase(schema.newConnection());
+    final store = AppStore(open: () => db, now: () => testDay);
+    await store.load();
+    expect(store.failed, isFalse);
+    expect(await rows(db), before);
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+
+    const november = Month(2026, 11);
+    const december = Month(2026, 12);
+    final past = store.record(november);
+    expect([for (final d in past.divides) d.cents], [4999500, 30000]);
+    expect([for (final d in past.divides) d.isAuto], [false, false]);
+    expect((past.spent, past.saved), (700, -50));
+    expect(past.divides.last.spentOn(past.divides.last.items.single), 700);
+
+    await store.updateDivide(8, auto);
+    await store.updateSubItem(13, 'Tea', null);
+    expect(store.record(december).divides.single.cents, 45000);
+    // New rows get ids that were never used.
+    await store.addDivide(december, food);
+    expect(store.record(december).divides.last.id, 9);
+    // Removing a divide still keeps what was spent.
+    await store.deleteDivide(8);
+    expect(store.record(december).entries, hasLength(2));
+    expect(
+      [for (final d in store.record(november).divides) d.saved],
+      [for (final d in past.divides) d.saved],
+    );
     await db.close();
   });
 }

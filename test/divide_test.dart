@@ -18,8 +18,7 @@ DivideDetails percent(int points) => DivideDetails(
   icon: DivideIcon.wallet,
   colour: DivideColour.grey,
   kind: DivideKind.spending,
-  isPercent: true,
-  amount: points,
+  percentPoints: points,
 );
 
 /// Everything about a month's divides that must not change by itself.
@@ -100,6 +99,84 @@ void main() {
     expect(divide().itemsTotal, 10001);
   });
 
+  test('an Auto divide is always the total of its sub-items', () async {
+    final store = await openStore();
+    await store.saveSalary(december, 100000);
+    await store.addDivide(december, auto);
+    DivideRecord divide() => store.record(december).divides.single;
+    int unallocated() => store.record(december).unallocated;
+    expect(divide().notSet, isTrue);
+    expect(divide().remaining, isNull);
+    expect(unallocated(), 100000);
+
+    await store.addSubItem(divide().id, 'Bus', null);
+    await store.addSubItem(divide().id, 'Train', null);
+    expect(divide().notSet, isTrue);
+    expect(divide().emptyItems, 2);
+    expect(unallocated(), 100000);
+
+    final [bus, train] = divide().items;
+    await store.updateSubItem(bus.id, 'Bus', 3000);
+    expect((divide().cents, divide().notSet), (3000, false));
+    await store.setSubItemAmounts({bus.id: 1000, train.id: 4000});
+    expect((divide().cents, unallocated()), (5000, 95000));
+    expect((divide().left, divide().overBy), (0, 0));
+    await store.updateSubItem(train.id, 'Train', null);
+    expect(divide().cents, 1000);
+    await store.deleteSubItem(bus.id);
+    expect(divide().notSet, isTrue);
+    expect(unallocated(), 100000);
+  });
+
+  test('costs on an empty sub-item never count as overspent', () async {
+    final store = await openStore();
+    await store.addDivide(december, auto);
+    DivideRecord divide() => store.record(december).divides.single;
+    await store.addSubItem(divide().id, 'Bus', null);
+    await store.addSubItem(divide().id, 'Train', null);
+    final [bus, train] = divide().items;
+    Future<void> spend(int cents, SubItem? item) => store.addEntry(
+      EntryDetails(
+        month: december,
+        day: testDay,
+        cents: cents,
+        divide: divide().id,
+        item: item?.id,
+      ),
+    );
+    await spend(700, bus);
+    expect((divide().spent, divide().isOverspent), (700, false));
+    await store.updateSubItem(train.id, 'Train', 500);
+    expect(divide().spentUnplanned, 700);
+    expect((divide().remaining, divide().isOverspent), (500, false));
+    // The totals still have all of it.
+    expect(store.record(december).spent, 700);
+
+    // Money for the others can be overspent as before.
+    await spend(400, train);
+    await spend(101, null);
+    expect((divide().remaining, divide().isOverspent), (-1, true));
+    await store.updateSubItem(bus.id, 'Bus', 701);
+    expect(divide().spentUnplanned, 0);
+    expect(divide().remaining, 0);
+  });
+
+  test('a copy of an Auto divide is Auto, with its empty sub-items', () async {
+    final store = await openStore();
+    await store.addDivide(november, auto);
+    final id = store.record(november).divides.single.id;
+    await store.addSubItem(id, 'Bus', 3000);
+    await store.addSubItem(id, 'Train', null);
+    final past = snapshot(store, november);
+    await store.copyDivides(november, december);
+    final copy = store.record(december).divides.single;
+    expect(copy.isAuto, isTrue);
+    expect([for (final item in copy.items) item.cents], [3000, null]);
+    await store.updateSubItem(copy.items.last.id, 'Train', 500);
+    expect(store.record(december).divides.single.cents, 3500);
+    expect(snapshot(store, november), past);
+  });
+
   test('a divide can change between fixed and percentage', () async {
     final store = await openStore();
     await store.saveSalary(december, 100000);
@@ -111,6 +188,10 @@ void main() {
     await store.updateDivide(id, food);
     expect(store.record(december).divides.single.percent, isNull);
     expect(store.record(december).divides.single.cents, 30000);
+    await store.updateDivide(id, auto);
+    expect(store.record(december).divides.single.notSet, isTrue);
+    await store.updateDivide(id, savings);
+    expect(store.record(december).divides.single.cents, 20000);
   });
 
   test('a copy follows the new salary and never touches the past', () async {
@@ -179,6 +260,15 @@ void main() {
       store.addDivide(december, percent(10001)),
       throwsException,
     );
+    const both = DivideDetails(
+      name: 'Both',
+      icon: DivideIcon.wallet,
+      colour: DivideColour.grey,
+      kind: DivideKind.spending,
+      fixedCents: 1,
+      percentPoints: 1,
+    );
+    await expectLater(store.addDivide(december, both), throwsException);
     expect(store.record(december).divides, isEmpty);
   });
 

@@ -22,6 +22,7 @@ Personal Android app that tracks how the owner's monthly salary is divided and s
 - Package ID: `com.akashdealwis.divide`. Never change it after the first release: Android would treat it as a different app and the data would not carry over.
 - All data is stored locally in Drift/SQLite. No accounts, no server, free tools only.
 - Store money as whole cents (integers), never as decimals. This includes calculator results before they are saved.
+- A divide is Auto (the default), a fixed amount or a percentage. Auto is saved as neither amount, and its total is always worked out from its sub-items, never stored. A sub-item without an amount is saved as empty, not 0; what is spent on it in an Auto divide never counts as overspent (`DivideRecord.spentOfPlan`).
 - Every database change needs a migration, so updates never delete the owner's data.
 - APKs are built and signed by GitHub Actions and published to GitHub Releases.
 - Never commit the signing key or passwords to the repository.

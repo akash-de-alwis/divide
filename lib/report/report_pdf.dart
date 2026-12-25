@@ -12,6 +12,7 @@ import '../data/month_report.dart';
 import '../theme/app_theme.dart';
 import '../util/money.dart';
 import '../util/month.dart';
+import '../widgets/spent_bar.dart' show noAmountSet, notSetYet;
 
 const _ink = PdfColor.fromInt(0xFF141414);
 const _muted = PdfColor.fromInt(0xFF6E6E73);
@@ -283,9 +284,11 @@ class _Page {
         (
           divide.name,
           divide.cents,
+          divide.notSet ? notSetYet : _money(divide.cents),
           PdfColor.fromInt(divide.colour.color.toARGB32()),
         ),
-      if (record.unallocated > 0) ('Unallocated', record.unallocated, _line),
+      if (record.unallocated > 0)
+        ('Unallocated', record.unallocated, _money(record.unallocated), _line),
     ];
     return [
       ..._heading('How it was divided'),
@@ -294,7 +297,7 @@ class _Page {
           padding: const pw.EdgeInsets.only(bottom: 6),
           child: pw.Row(
             children: [
-              for (final (_, cents, color) in shares)
+              for (final (_, cents, _, color) in shares)
                 if (cents > 0)
                   pw.Expanded(
                     flex: cents,
@@ -314,8 +317,8 @@ class _Page {
             ],
           ),
         ),
-      for (final (name, cents, color) in shares)
-        _row([name, '${percentOf(cents, whole)}%', _money(cents)], dot: color),
+      for (final (name, cents, text, color) in shares)
+        _row([name, '${percentOf(cents, whole)}%', text], dot: color),
       if (record.overBy > 0)
         pw.Padding(
           padding: const pw.EdgeInsets.only(top: 6),
@@ -362,7 +365,11 @@ class _Page {
     return _row(
       [
         divide?.name ?? 'No divide',
-        divide == null || divide.cents == 0 ? '–' : _money(divide.cents),
+        switch (divide) {
+          DivideRecord(notSet: true) => notSetYet,
+          null || DivideRecord(cents: 0) => '–',
+          DivideRecord(:final cents) => _money(cents),
+        },
         _money(report.spent),
         switch (divide?.remaining) {
           final remaining? => _money(remaining),
@@ -379,14 +386,19 @@ class _Page {
 
   pw.Widget _itemRow(ItemReport report, DivideRecord divide) {
     final item = report.item;
+    final planned = item?.cents;
     return _row(
       [
         item?.name ?? 'Without a sub-item',
-        item == null ? '–' : _money(item.cents),
+        switch ((item, planned)) {
+          (null, _) => '–',
+          (_, null) => noAmountSet,
+          (_, final planned?) => _money(planned),
+        },
         _money(report.spent),
-        item == null ? '–' : _money(item.cents - report.spent),
+        planned == null ? '–' : _money(planned - report.spent),
       ],
-      warn: item != null && !divide.isSavings && report.spent > item.cents,
+      warn: planned != null && !divide.isSavings && report.spent > planned,
       indent: 13,
     );
   }

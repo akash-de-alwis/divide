@@ -15,6 +15,43 @@ extension SpentLabels on DivideRecord {
     (true, false) => 'Left to save',
     (true, true) => 'Extra saved',
   };
+
+  /// The planned amount, in words while an Auto divide has none.
+  String plannedText(BuildContext context) =>
+      notSet ? notSetYet : context.money(cents);
+}
+
+/// Shown instead of the amount of an Auto divide that has none.
+const notSetYet = 'Not set yet';
+
+/// Shown instead of the amount of a sub-item that has none.
+const noAmountSet = 'No amount set';
+
+/// Explains why planned, spent and left do not add up: money went to
+/// sub-items without an amount. Shows nothing when they do.
+class UnplannedNote extends StatelessWidget {
+  const UnplannedNote({super.key, required this.divide, this.onDark = false});
+
+  final DivideRecord divide;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    if (divide.notSet || divide.spentUnplanned == 0) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Text(
+        '${context.money(divide.spentUnplanned)} '
+        '${divide.spentLabel.toLowerCase()} with no amount set',
+        style: appText(
+          12.5,
+          color: onDark ? AppColors.mutedOnDark : AppColors.mutedOnLight,
+        ),
+      ),
+    );
+  }
 }
 
 /// Fills up with what was spent, and turns red when that is too much.
@@ -26,7 +63,7 @@ class SpentLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ProgressLine(
-    value: divide.cents == 0 ? 0 : divide.spent / divide.cents,
+    value: divide.cents == 0 ? 0 : divide.spentOfPlan / divide.cents,
     color: !divide.isOverspent
         ? divide.colour.color
         : onDark
@@ -36,7 +73,7 @@ class SpentLine extends StatelessWidget {
   );
 }
 
-/// Planned, spent and left of one divide, for white cards.
+/// Planned, spent and left of one divide, with a bar, for white cards.
 class SpentSummary extends StatelessWidget {
   const SpentSummary({super.key, required this.divide});
 
@@ -48,6 +85,23 @@ class SpentSummary extends StatelessWidget {
       children: [
         SpentLine(divide: divide),
         const SizedBox(height: 12),
+        SpentFigures(divide: divide),
+      ],
+    );
+  }
+}
+
+/// Planned, spent and left of one divide, for white cards.
+class SpentFigures extends StatelessWidget {
+  const SpentFigures({super.key, required this.divide});
+
+  final DivideRecord divide;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 10,
@@ -55,7 +109,7 @@ class SpentSummary extends StatelessWidget {
             Expanded(
               child: Figure(
                 label: 'Planned',
-                value: context.money(divide.cents),
+                value: divide.plannedText(context),
                 onLight: true,
               ),
             ),
@@ -79,6 +133,7 @@ class SpentSummary extends StatelessWidget {
             ),
           ],
         ),
+        UnplannedNote(divide: divide),
       ],
     );
   }

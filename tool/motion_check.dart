@@ -252,8 +252,7 @@ Future<AppStore> _madeUpStore() async {
           icon: icon,
           colour: DivideColour.values[i % DivideColour.values.length],
           kind: name == 'Savings' ? DivideKind.savings : DivideKind.spending,
-          isPercent: true,
-          amount: share,
+          percentPoints: share,
         ),
       );
     }

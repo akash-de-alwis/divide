@@ -18,15 +18,15 @@ const december = Month(2026, 12);
 DivideDetails details(
   String name, {
   DivideKind kind = DivideKind.spending,
-  bool isPercent = false,
-  int amount = 10000,
+  int? fixedCents,
+  int? percentPoints,
 }) => DivideDetails(
   name: name,
   icon: DivideIcon.wallet,
   colour: DivideColour.blue,
   kind: kind,
-  isPercent: isPercent,
-  amount: amount,
+  fixedCents: fixedCents,
+  percentPoints: percentPoints,
 );
 
 /// Fills two months with chance amounts, down to single cents.
@@ -40,7 +40,7 @@ Future<AppStore> randomStore(int seed) async {
       await store.addIncome(month, cents(), 'Bonus');
     }
     for (var i = 0; i < 1 + random.nextInt(4); i++) {
-      final isPercent = random.nextBool();
+      final mode = random.nextInt(3);
       await store.addDivide(
         month,
         details(
@@ -49,13 +49,17 @@ Future<AppStore> randomStore(int seed) async {
           kind: random.nextInt(3) == 0
               ? DivideKind.savings
               : DivideKind.spending,
-          isPercent: isPercent,
-          amount: isPercent ? 1 + random.nextInt(4000) : cents(),
+          fixedCents: mode == 1 ? cents() : null,
+          percentPoints: mode == 2 ? 1 + random.nextInt(4000) : null,
         ),
       );
       final id = store.record(month).divides.last.id;
       for (var j = random.nextInt(3); j > 0; j--) {
-        await store.addSubItem(id, 'Item $j', cents());
+        await store.addSubItem(
+          id,
+          'Item $j',
+          random.nextInt(3) == 0 ? null : cents(),
+        );
       }
     }
     for (var i = 0; i < 25; i++) {
@@ -127,6 +131,12 @@ void main() {
         var planned = 0;
         for (final divide in record.divides) {
           planned += divide.cents;
+          if (!divide.isAuto) continue;
+          var total = 0;
+          for (final item in divide.items) {
+            total += item.cents ?? 0;
+          }
+          expect(divide.cents, total);
         }
         expect(record.divided(), planned);
         expect(record.unallocated, income - planned);
@@ -233,12 +243,15 @@ void main() {
 
       final bare = await openStore();
       await bare.addDivide(december, savings);
+      await bare.addDivide(december, auto);
+      final empty = bare.record(december).divides.last.id;
+      await bare.addSubItem(empty, 'Bus', null);
       expect(await make(bare), isNotEmpty);
 
       final many = await openStore();
       await many.saveSalary(december, 99999999999);
-      await many.addDivide(december, details('Food', amount: 99999999999));
-      await many.addDivide(december, details('More', amount: 99999999999));
+      await many.addDivide(december, details('Food', fixedCents: 99999999999));
+      await many.addDivide(december, details('More', fixedCents: 99999999999));
       for (var i = 0; i < 400; i++) {
         await many.addEntry(
           EntryDetails(

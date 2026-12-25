@@ -858,11 +858,11 @@ class Divide extends DataClass implements Insertable<Divide> {
   final DivideColour colour;
   final DivideKind kind;
 
-  /// Whole cents, or empty when the divide is a percentage.
+  /// Whole cents. Empty when the divide is a percentage, or Auto.
   final int? fixedCents;
 
   /// Hundredths of a percent of the month's income, so 12.5% is 1250. Empty
-  /// when the divide is a fixed amount.
+  /// when the divide is a fixed amount, or Auto.
   final int? percentPoints;
   const Divide({
     required this.id,
@@ -1234,10 +1234,10 @@ class $SubItemsTable extends SubItems with TableInfo<$SubItemsTable, SubItem> {
   late final GeneratedColumn<int> cents = GeneratedColumn<int>(
     'cents',
     aliasedName,
-    false,
+    true,
     check: () => ComparableExpr(cents).isBiggerThanValue(0),
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   @override
   List<GeneratedColumn> get $columns => [id, divide, name, cents];
@@ -1277,8 +1277,6 @@ class $SubItemsTable extends SubItems with TableInfo<$SubItemsTable, SubItem> {
         _centsMeta,
         cents.isAcceptableOrUnknown(data['cents']!, _centsMeta),
       );
-    } else if (isInserting) {
-      context.missing(_centsMeta);
     }
     return context;
   }
@@ -1304,7 +1302,7 @@ class $SubItemsTable extends SubItems with TableInfo<$SubItemsTable, SubItem> {
       cents: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}cents'],
-      )!,
+      ),
     );
   }
 
@@ -1319,13 +1317,13 @@ class SubItem extends DataClass implements Insertable<SubItem> {
   final int divide;
   final String name;
 
-  /// Whole cents.
-  final int cents;
+  /// Whole cents, or empty while the owner does not know the cost yet.
+  final int? cents;
   const SubItem({
     required this.id,
     required this.divide,
     required this.name,
-    required this.cents,
+    this.cents,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1333,7 +1331,9 @@ class SubItem extends DataClass implements Insertable<SubItem> {
     map['id'] = Variable<int>(id);
     map['divide'] = Variable<int>(divide);
     map['name'] = Variable<String>(name);
-    map['cents'] = Variable<int>(cents);
+    if (!nullToAbsent || cents != null) {
+      map['cents'] = Variable<int>(cents);
+    }
     return map;
   }
 
@@ -1342,7 +1342,9 @@ class SubItem extends DataClass implements Insertable<SubItem> {
       id: Value(id),
       divide: Value(divide),
       name: Value(name),
-      cents: Value(cents),
+      cents: cents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cents),
     );
   }
 
@@ -1355,7 +1357,7 @@ class SubItem extends DataClass implements Insertable<SubItem> {
       id: serializer.fromJson<int>(json['id']),
       divide: serializer.fromJson<int>(json['divide']),
       name: serializer.fromJson<String>(json['name']),
-      cents: serializer.fromJson<int>(json['cents']),
+      cents: serializer.fromJson<int?>(json['cents']),
     );
   }
   @override
@@ -1365,15 +1367,20 @@ class SubItem extends DataClass implements Insertable<SubItem> {
       'id': serializer.toJson<int>(id),
       'divide': serializer.toJson<int>(divide),
       'name': serializer.toJson<String>(name),
-      'cents': serializer.toJson<int>(cents),
+      'cents': serializer.toJson<int?>(cents),
     };
   }
 
-  SubItem copyWith({int? id, int? divide, String? name, int? cents}) => SubItem(
+  SubItem copyWith({
+    int? id,
+    int? divide,
+    String? name,
+    Value<int?> cents = const Value.absent(),
+  }) => SubItem(
     id: id ?? this.id,
     divide: divide ?? this.divide,
     name: name ?? this.name,
-    cents: cents ?? this.cents,
+    cents: cents.present ? cents.value : this.cents,
   );
   SubItem copyWithCompanion(SubItemsCompanion data) {
     return SubItem(
@@ -1411,7 +1418,7 @@ class SubItemsCompanion extends UpdateCompanion<SubItem> {
   final Value<int> id;
   final Value<int> divide;
   final Value<String> name;
-  final Value<int> cents;
+  final Value<int?> cents;
   const SubItemsCompanion({
     this.id = const Value.absent(),
     this.divide = const Value.absent(),
@@ -1422,10 +1429,9 @@ class SubItemsCompanion extends UpdateCompanion<SubItem> {
     this.id = const Value.absent(),
     required int divide,
     required String name,
-    required int cents,
+    this.cents = const Value.absent(),
   }) : divide = Value(divide),
-       name = Value(name),
-       cents = Value(cents);
+       name = Value(name);
   static Insertable<SubItem> custom({
     Expression<int>? id,
     Expression<int>? divide,
@@ -1444,7 +1450,7 @@ class SubItemsCompanion extends UpdateCompanion<SubItem> {
     Value<int>? id,
     Value<int>? divide,
     Value<String>? name,
-    Value<int>? cents,
+    Value<int?>? cents,
   }) {
     return SubItemsCompanion(
       id: id ?? this.id,
@@ -3592,13 +3598,13 @@ typedef $$SubItemsTableCreateCompanionBuilder = SubItemsCompanion Function({
   Value<int> id,
   required int divide,
   required String name,
-  required int cents,
+  Value<int?> cents,
 });
 typedef $$SubItemsTableUpdateCompanionBuilder = SubItemsCompanion Function({
   Value<int> id,
   Value<int> divide,
   Value<String> name,
-  Value<int> cents,
+  Value<int?> cents,
 });
 
 final class $$SubItemsTableReferences
@@ -3861,7 +3867,7 @@ class $$SubItemsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<int> divide = const Value.absent(),
                 Value<String> name = const Value.absent(),
-                Value<int> cents = const Value.absent(),
+                Value<int?> cents = const Value.absent(),
               }) => SubItemsCompanion(
                 id: id,
                 divide: divide,
@@ -3873,7 +3879,7 @@ class $$SubItemsTableTableManager
                 Value<int> id = const Value.absent(),
                 required int divide,
                 required String name,
-                required int cents,
+                Value<int?> cents = const Value.absent(),
               }) => SubItemsCompanion.insert(
                 id: id,
                 divide: divide,

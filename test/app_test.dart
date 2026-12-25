@@ -111,8 +111,7 @@ void main() {
             icon: DivideIcon.bus,
             colour: DivideColour.blue,
             kind: DivideKind.spending,
-            isPercent: false,
-            amount: amount,
+            fixedCents: amount,
           ),
         );
       }
@@ -196,6 +195,38 @@ void main() {
         }
       }
       await tester.pumpAndSettle();
+      // An Auto divide with and without amounts.
+      const october = Month(2026, 10);
+      await store.addDivide(october, auto);
+      final open = store.record(october).divides.single.id;
+      store.select(october);
+      await tester.pumpAndSettle();
+      await visitTabs();
+      await store.addSubItem(open, big.name, null);
+      await store.addSubItem(open, big.name, 99999999999);
+      await store.addEntry(
+        EntryDetails(
+          month: october,
+          day: testDay,
+          cents: 99999999999,
+          divide: open,
+          item: store.record(october).divides.single.items.first.id,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapLabel(tester, 'Divides');
+      await tester.drag(
+        find.byType(CustomScrollView).hitTestable(),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+      await tapText(tester, auto.name);
+      expect(find.text('No amount set'), findsOneWidget);
+      await tapLabel(tester, 'Edit divide');
+      expect(find.text('Auto: total of sub-items'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Edit divide'))).pop();
+      await tester.pumpAndSettle();
+      await tapLabel(tester, 'Back');
       await visitTabs();
       // The report with everything in it, and every divide opened.
       await store.saveSalary(const Month(2026, 8), 1);
@@ -415,6 +446,7 @@ void main() {
     await startApp(tester, store: store);
     await tapLabel(tester, 'Divides');
     await tapText(tester, 'Create a divide');
+    await tapText(tester, 'Fixed amount');
     await typeAmount(tester, '200');
     expect(find.text('Type a name first'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Transport');
@@ -480,6 +512,135 @@ void main() {
     await tapText(tester, 'Tap again to remove');
     expect(store.record(december).divides, isEmpty);
     expect(find.text('Divide your income').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('a new divide is Auto and follows its sub-items', (tester) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.saveSalary(december, 10000000);
+    await startApp(tester, store: store);
+    DivideRecord divide() => store.record(december).divides.single;
+    await tapLabel(tester, 'Divides');
+    await tapText(tester, 'Create a divide');
+    expect(find.text('Auto: total of sub-items'), findsOneWidget);
+    expect(find.bySemanticsLabel('Delete last digit'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'Transport');
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Create divide');
+    expect(divide().isAuto, isTrue);
+    expect(find.text('Not set yet').hitTestable(), findsOneWidget);
+    expect(find.text('Spending • Auto'), findsOneWidget);
+    expect(store.record(december).unallocated, 10000000);
+
+    await tapText(tester, 'Transport');
+    await tapText(tester, 'Add sub-item');
+    await tester.enterText(find.byType(TextField), 'Train');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Leave it empty'), findsOneWidget);
+    await tapText(tester, 'Add sub-item');
+    expect(find.text('No amount set'), findsOneWidget);
+    expect(find.text('1 sub-item has no amount yet'), findsOneWidget);
+    expect(find.text('Not set yet'), findsOneWidget);
+
+    // A cost on it is shown, but is not overspending.
+    await tapText(tester, 'Add cost');
+    await tapText(tester, 'Train');
+    await typeAmount(tester, '70');
+    expect(money('Rs 70.00 on Train • No amount set'), findsOneWidget);
+    await tapText(tester, 'Add cost');
+    expect(money('Rs 70.00 spent').hitTestable(), findsOneWidget);
+    expect(find.text('Overspent'), findsNothing);
+
+    await tapText(tester, 'Add sub-item');
+    await tester.enterText(find.byType(TextField), 'Bus');
+    await typeAmount(tester, '50');
+    expect(money('Transport will be Rs 50.00'), findsOneWidget);
+    await tapText(tester, 'Add sub-item');
+    expect(money('Total of sub-items: Rs 50.00'), findsOneWidget);
+    expect(money('Rs 70.00 spent with no amount set'), findsOneWidget);
+    expect(find.text('Overspent'), findsNothing);
+    expect(store.record(december).unallocated, 9995000);
+
+    // The amount is filled in later, and taken out again.
+    await tapText(tester, 'Train');
+    await typeAmount(tester, '100');
+    await tapText(tester, 'Save changes');
+    expect(divide().cents, 15000);
+    expect(money('Rs 30.00 left'), findsOneWidget);
+    // An empty amount is saved as no amount.
+    await tester.ensureVisible(find.text('Train').first);
+    await tapQuick(tester, 'Train');
+    await tester.longPress(find.bySemanticsLabel('Delete last digit'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Save changes');
+    expect(divide().items.first.cents, isNull);
+    expect(divide().cents, 5000);
+
+    await tapLabel(tester, 'Back');
+    await tapLabel(tester, 'Report');
+    await showInReport(tester, find.text('Planned and spent'));
+    await tapText(tester, 'Transport');
+    await showInReport(tester, money('Rs 70.00 • No amount set'));
+    expect(find.text('Overspent'), findsNothing);
+  });
+
+  testWidgets('switching to Auto shows both amounts and asks first', (
+    tester,
+  ) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.saveSalary(december, 10000000);
+    await store.addDivide(december, food);
+    DivideRecord divide() => store.record(december).divides.single;
+    await store.addSubItem(divide().id, 'Rice', 12000);
+    await startApp(tester, store: store);
+    await tapLabel(tester, 'Divides');
+    await tapText(tester, 'Food');
+    Future<void> switchToAuto() async {
+      await tapLabel(tester, 'Edit divide');
+      await tapText(tester, 'Auto');
+      await tapText(tester, 'Save changes');
+    }
+
+    await switchToAuto();
+    expect(find.text('Switch to Auto?'), findsOneWidget);
+    expect(find.text('The amount you typed'), findsOneWidget);
+    expect(money('Rs 300.00').hitTestable(), findsOneWidget);
+    expect(find.text('Total of its sub-items'), findsOneWidget);
+    expect(money('Rs 120.00').hitTestable(), findsWidgets);
+    await tapText(tester, 'Cancel');
+    expect(divide().cents, 30000);
+    await tapText(tester, 'Save changes');
+    await tapText(tester, 'Switch to Auto');
+    expect(divide().isAuto, isTrue);
+    expect(divide().cents, 12000);
+
+    // Nothing to ask when both are the same.
+    await store.updateDivide(
+      divide().id,
+      DivideDetails(
+        name: food.name,
+        icon: food.icon,
+        colour: food.colour,
+        kind: food.kind,
+        fixedCents: 12000,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await switchToAuto();
+    expect(find.text('Switch to Auto?'), findsNothing);
+    expect(divide().isAuto, isTrue);
+
+    // A percentage has a meaning even before its amount is known.
+    await store.deleteSubItem(divide().items.single.id);
+    await store.updateDivide(divide().id, savings);
+    await store.removeSalary(december);
+    await tester.pumpAndSettle();
+    await switchToAuto();
+    expect(find.text('20%'), findsOneWidget);
+    expect(find.text('Not set yet').hitTestable(), findsWidgets);
+    await tapText(tester, 'Cancel');
+    expect(divide().percent, 2000);
   });
 
   testWidgets('the calculator opens on its own from Home', (tester) async {
@@ -579,7 +740,7 @@ void main() {
       await store.addSubItem(first.id, name, 500);
     }
     await store.addSubItem(second.id, 'Bank', 500);
-    List<int> amounts() => [
+    List<int?> amounts() => [
       for (final divide in store.record(december).divides)
         for (final item in divide.items) item.cents,
     ];

@@ -12,6 +12,7 @@ import '../widgets/buttons.dart';
 import '../widgets/choice_switch.dart';
 import '../widgets/dark_pill.dart';
 import '../widgets/keypad.dart';
+import '../widgets/spent_bar.dart';
 import 'calculator_screen.dart';
 import 'day_sheet.dart';
 import 'divide_sheets.dart';
@@ -285,12 +286,19 @@ class _AddScreenState extends State<AddScreen> {
     final int left;
     final String name;
     if (item != null) {
-      final onItem = without(divide.spentOn(item), old?.item == item.id);
-      left = item.cents - onItem - now;
       name = item.name;
+      final onItem = without(divide.spentOn(item), old?.item == item.id) + now;
+      final planned = item.cents;
+      if (planned == null) {
+        return ('${context.money(onItem)} on $name • $noAmountSet', false);
+      }
+      left = planned - onItem;
     } else if (divide.cents > 0) {
-      left = divide.cents - spent;
       name = divide.name;
+      final counted = old?.divide == divide.id && divide.isOfPlan(old!);
+      left = divide.cents - without(divide.spentOfPlan, counted) - now;
+    } else if (divide.isAuto) {
+      return ('${context.money(spent)} on ${divide.name} • $notSetYet', false);
     } else {
       return ('', false);
     }

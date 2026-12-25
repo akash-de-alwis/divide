@@ -58,21 +58,23 @@ class Divides extends Table {
   TextColumn get colour => textEnum<DivideColour>()();
   TextColumn get kind => textEnum<DivideKind>()();
 
-  /// Whole cents, or empty when the divide is a percentage.
+  /// Whole cents. Empty when the divide is a percentage, or Auto.
   IntColumn get fixedCents =>
       // ignore: recursive_getters, this is how Drift describes a check
       integer().nullable().check(fixedCents.isBiggerThanValue(0))();
 
   /// Hundredths of a percent of the month's income, so 12.5% is 1250. Empty
-  /// when the divide is a fixed amount.
+  /// when the divide is a fixed amount, or Auto.
   IntColumn get percentPoints =>
       integer().nullable()
       // ignore: recursive_getters, this is how Drift describes a check
       .check(percentPoints.isBetweenValues(1, 10000))();
 
+  /// With both empty the divide is Auto: always the total of its sub-items,
+  /// which is worked out and never saved.
   @override
   List<String> get customConstraints => [
-    'CHECK ((fixed_cents IS NULL) <> (percent_points IS NULL))',
+    'CHECK (fixed_cents IS NULL OR percent_points IS NULL)',
   ];
 }
 
@@ -83,9 +85,10 @@ class SubItems extends Table {
       integer().references(Divides, #id, onDelete: KeyAction.cascade)();
   TextColumn get name => text()();
 
-  /// Whole cents.
-  // ignore: recursive_getters, this is how Drift describes a check
-  IntColumn get cents => integer().check(cents.isBiggerThanValue(0))();
+  /// Whole cents, or empty while the owner does not know the cost yet.
+  IntColumn get cents =>
+      // ignore: recursive_getters, this is how Drift describes a check
+      integer().nullable().check(cents.isBiggerThanValue(0))();
 }
 
 /// Money really spent, or moved into or out of savings.
@@ -150,7 +153,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'divide'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -160,6 +163,12 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(schema.subItems);
       },
       from2To3: (m, schema) => m.createTable(schema.entries),
+      // Only loosens two rules, so every row is copied exactly as it was.
+      // Sub-items and entries stay, because foreign keys are still off here.
+      from3To4: (m, schema) async {
+        await m.alterTable(TableMigration(schema.divides));
+        await m.alterTable(TableMigration(schema.subItems));
+      },
     ),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
@@ -313,18 +322,23 @@ class AppDatabase extends _$AppDatabase {
           SubItemsCompanion.insert(
             divide: copy,
             name: item.name,
-            cents: item.cents,
+            cents: Value(item.cents),
           ),
         );
       }
     }
   });
 
-  Future<void> addSubItem(int divide, String name, int cents) => into(
-    subItems,
-  ).insert(SubItemsCompanion.insert(divide: divide, name: name, cents: cents));
+  Future<void> addSubItem(int divide, String name, int? cents) => into(subItems)
+      .insert(
+        SubItemsCompanion.insert(
+          divide: divide,
+          name: name,
+          cents: Value(cents),
+        ),
+      );
 
-  Future<void> updateSubItem(int id, String name, int cents) =>
+  Future<void> updateSubItem(int id, String name, int? cents) =>
       (update(subItems)..where((row) => row.id.equals(id))).write(
         SubItemsCompanion(name: Value(name), cents: Value(cents)),
       );

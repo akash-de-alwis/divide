@@ -327,8 +327,8 @@ class AppStore extends ChangeNotifier {
     icon: Value(details.icon),
     colour: Value(details.colour),
     kind: Value(details.kind),
-    fixedCents: Value(details.isPercent ? null : details.amount),
-    percentPoints: Value(details.isPercent ? details.amount : null),
+    fixedCents: Value(details.fixedCents),
+    percentPoints: Value(details.percentPoints),
   );
 
   Future<void> deleteDivide(int id) => _change((db) => db.deleteDivide(id));
@@ -339,10 +339,11 @@ class AppStore extends ChangeNotifier {
   Future<void> copyDivides(Month from, Month to) =>
       _change((db) => db.copyDivides(from, to));
 
-  Future<void> addSubItem(int divide, String name, int cents) =>
+  /// Without [cents] the sub-item has no amount yet.
+  Future<void> addSubItem(int divide, String name, int? cents) =>
       _change((db) => db.addSubItem(divide, name.trim(), cents));
 
-  Future<void> updateSubItem(int id, String name, int cents) =>
+  Future<void> updateSubItem(int id, String name, int? cents) =>
       _change((db) => db.updateSubItem(id, name.trim(), cents));
 
   /// Changes the amounts of several sub-items together, given by their ids.

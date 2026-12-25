@@ -80,8 +80,7 @@ void main() {
         icon: food.icon,
         colour: food.colour,
         kind: food.kind,
-        isPercent: true,
-        amount: 1000,
+        percentPoints: 1000,
       ),
     );
     await store.addEntry(cost(500, divide: id, month: november));

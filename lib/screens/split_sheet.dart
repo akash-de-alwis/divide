@@ -11,6 +11,7 @@ import '../widgets/buttons.dart';
 import '../widgets/cards.dart';
 import '../widgets/list_row.dart';
 import '../widgets/pressable.dart';
+import '../widgets/spent_bar.dart';
 import '../widgets/warning_box.dart';
 
 /// Shares [cents] equally between the sub-items the owner ticks, from every
@@ -88,7 +89,7 @@ class _SplitFormState extends State<_SplitForm> {
     final all = divide.items.every((item) => _ticked.contains(item.id));
     final total = divide.items.fold(
       0,
-      (sum, item) => sum + (shares[item.id] ?? item.cents),
+      (sum, item) => sum + (shares[item.id] ?? item.cents ?? 0),
     );
     final touched = divide.items.any((item) => shares.containsKey(item.id));
     return [
@@ -112,13 +113,22 @@ class _SplitFormState extends State<_SplitForm> {
                 : divide.icon.data,
             iconColor: _ticked.contains(item.id) ? divide.colour.color : null,
             title: item.name,
-            subtitle: _ticked.contains(item.id)
-                ? 'Now ${context.money(item.cents)}'
-                : 'Not changed',
-            value: context.money(shares[item.id] ?? item.cents),
+            subtitle: switch (item.cents) {
+              _ when !_ticked.contains(item.id) => 'Not changed',
+              final cents? => 'Now ${context.money(cents)}',
+              null => noAmountSet,
+            },
+            value: switch (shares[item.id] ?? item.cents) {
+              final cents? => context.money(cents),
+              null => noAmountSet,
+            },
           ),
         ),
-      if (touched && divide.cents > 0 && total > divide.cents) ...[
+      // An Auto divide grows with its sub-items.
+      if (touched &&
+          !divide.isAuto &&
+          divide.cents > 0 &&
+          total > divide.cents) ...[
         const SizedBox(height: 10),
         WarningBox(
           'The sub-items would be ${context.money(total - divide.cents)} more '
