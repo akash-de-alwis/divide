@@ -1,5 +1,10 @@
 # What changed
 
+## 0.2.1
+
+- A small test release, to try updating from inside the app.
+- Nothing else has changed.
+
 ## 0.2.0
 
 - DIVIDE can now update itself.
