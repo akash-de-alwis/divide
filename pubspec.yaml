@@ -1,7 +1,7 @@
 name: divide
 description: "Track how a monthly salary is divided and spent."
 publish_to: 'none'
-version: 0.7.0+700
+version: 0.8.0+800
 
 environment:
   sdk: ^3.14.4

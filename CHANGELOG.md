@@ -1,5 +1,15 @@
 # What changed
 
+## 0.8.0
+
+- Smoother movement everywhere: screens slide in like on a spring, and swiping back follows your finger.
+- Sheets follow your finger. Pull or throw one down to close it.
+- Keypad keys answer every press, with a light buzz.
+- Your balance counts up, chart bars grow in, and lists fade and slide in.
+- Removed items close smoothly, and Undo opens them again.
+- Uses the fastest screen speed of your phone, up to 144Hz. Settings shows the speed.
+- If your phone is set to reduce motion, DIVIDE follows it.
+
 ## 0.7.0
 
 - The full report for every month: income, planned, spent, saved, money left and unallocated.
