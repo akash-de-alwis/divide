@@ -1,5 +1,15 @@
 # What changed
 
+## 0.7.0
+
+- The full report for every month: income, planned, spent, saved, money left and unallocated.
+- A ring chart shows how your salary was divided. Tap a piece to see its amount.
+- Tap any divide in the report to open its sub-items and every entry.
+- Switch between weeks, months and years to see income next to what you spent. Tap a bar for the exact amounts.
+- See what changed since the month before, such as Transport up 12%.
+- See your savings this month and in all months together.
+- Share a month as a PDF, from the button at the top or bottom of the report.
+
 ## 0.6.0
 
 - Record what you really spend: type the amount, choose a divide and save. The day, a sub-item and a note are optional.
