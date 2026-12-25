@@ -111,9 +111,15 @@ class PrimaryButton extends StatelessWidget {
 /// Main button that saves something. It ignores taps while saving, so nothing
 /// is saved twice, and says so when saving did not work.
 class SaveButton extends StatefulWidget {
-  const SaveButton({super.key, required this.label, required this.onSave});
+  const SaveButton({super.key, required this.label, required this.onSave})
+    : _quiet = false;
+
+  /// Light grey version for the less important choice.
+  const SaveButton.quiet({super.key, required this.label, required this.onSave})
+    : _quiet = true;
 
   final String label;
+  final bool _quiet;
 
   /// Null shows the button as unavailable.
   final Future<void> Function()? onSave;
@@ -143,10 +149,13 @@ class _SaveButtonState extends State<SaveButton> {
   }
 
   @override
-  Widget build(BuildContext context) => PrimaryButton(
-    label: _failed ? 'Not saved. Tap to try again' : widget.label,
-    onTap: widget.onSave == null ? null : _save,
-  );
+  Widget build(BuildContext context) {
+    final label = _failed ? 'Not saved. Tap to try again' : widget.label;
+    final onTap = widget.onSave == null ? null : _save;
+    return widget._quiet
+        ? PrimaryButton.quiet(label: label, onTap: onTap)
+        : PrimaryButton(label: label, onTap: onTap);
+  }
 }
 
 /// Quiet button that asks for a second tap before it removes something.

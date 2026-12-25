@@ -13,6 +13,8 @@ class AppTextField extends StatelessWidget {
     this.capitalization = TextCapitalization.sentences,
     this.autofocus = false,
     this.onSubmitted,
+    this.icon,
+    this.trailing,
   });
 
   final TextEditingController controller;
@@ -21,6 +23,8 @@ class AppTextField extends StatelessWidget {
   final TextCapitalization capitalization;
   final bool autofocus;
   final VoidCallback? onSubmitted;
+  final IconData? icon;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +40,10 @@ class AppTextField extends StatelessWidget {
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: appText(16, color: AppColors.mutedOnLight),
+        prefixIcon: icon == null
+            ? null
+            : Icon(icon, size: 22, color: AppColors.mutedOnLight),
+        suffixIcon: trailing,
         filled: true,
         fillColor: AppColors.tile,
         contentPadding: const EdgeInsets.symmetric(

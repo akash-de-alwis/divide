@@ -6,14 +6,18 @@ import '../theme/app_theme.dart';
 import '../util/month.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cards.dart';
-import '../widgets/figure.dart';
+import '../widgets/dark_pill.dart';
 import '../widgets/list_row.dart';
 import '../widgets/money_text.dart';
 import '../widgets/month_stepper.dart';
 import '../widgets/pressable.dart';
 import '../widgets/warning_box.dart';
+import 'add_screen.dart';
 import 'app_tab.dart';
 import 'calculator_screen.dart';
+import 'divide_screen.dart';
+import 'entries_screen.dart';
+import 'log_row.dart';
 import 'month_sheet.dart';
 import 'sheets.dart';
 
@@ -121,7 +125,6 @@ class _HomeScreenState extends State<HomeScreen> {
               onPageChanged: _pageChanged,
               itemBuilder: (_, page) => _MonthPage(
                 month: _monthOf(page),
-                onAddExtra: () => widget.onOpenTab(AppTab.add),
                 onOpenDivides: () => widget.onOpenTab(AppTab.divides),
               ),
             ),
@@ -173,12 +176,6 @@ class _Greeting extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         CircleIconButton(
-          icon: Icons.calculate_outlined,
-          label: 'Calculator',
-          onTap: () => openCalculator(context, context.readStore.selected),
-        ),
-        const SizedBox(width: 8),
-        CircleIconButton(
           icon: Icons.calendar_today_rounded,
           label: 'Choose month',
           onTap: onChooseMonth,
@@ -189,19 +186,15 @@ class _Greeting extends StatelessWidget {
 }
 
 class _MonthPage extends StatelessWidget {
-  const _MonthPage({
-    required this.month,
-    required this.onAddExtra,
-    required this.onOpenDivides,
-  });
+  const _MonthPage({required this.month, required this.onOpenDivides});
 
   final Month month;
-  final VoidCallback onAddExtra;
   final VoidCallback onOpenDivides;
 
   @override
   Widget build(BuildContext context) {
     final record = context.store.record(month);
+    final tooLittle = record.total > 0 && record.remaining < 0;
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 22, 16, navBarClearance(context)),
       children: [
@@ -211,41 +204,63 @@ class _MonthPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Total income',
+                'Money remaining',
                 style: appText(15, color: AppColors.mutedOnDark),
               ),
               const SizedBox(height: 4),
-              BalanceText(cents: record.total),
+              BalanceText(
+                cents: record.remaining,
+                color: tooLittle ? AppColors.warningOnDark : AppColors.white,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                record.total == 0
+                    ? 'Add the salary on any day, whenever it arrives.'
+                    : '${context.money(record.spent)} spent'
+                          '${record.saved == 0 ? '' : ' • ${context.money(record.saved)} saved'}'
+                          '\nfrom ${context.money(record.total)} income',
+                style: appText(13, color: AppColors.mutedOnDark, height: 1.4),
+              ),
             ],
           ),
         ),
         const SizedBox(height: 20),
-        AnimatedSize(
-          duration: AppMotion.standard,
-          curve: AppMotion.curve,
-          alignment: Alignment.topCenter,
-          child: record.salary == null
-              ? _AddSalaryCard(month: month)
-              : Row(
-                  spacing: 8,
-                  children: [
-                    Expanded(
-                      child: ActionPill(
-                        icon: Icons.edit_rounded,
-                        label: 'Edit salary',
-                        onTap: () => showSalarySheet(context, month),
-                      ),
-                    ),
-                    Expanded(
-                      child: ActionPill(
-                        icon: Icons.add_rounded,
-                        label: 'Add extra',
-                        onTap: onAddExtra,
-                      ),
-                    ),
-                  ],
-                ),
+        Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: ActionPill(
+                icon: Icons.north_east_rounded,
+                label: 'Add cost',
+                onTap: () => openAddCost(context),
+              ),
+            ),
+            Expanded(
+              child: ActionPill(
+                icon: Icons.south_west_rounded,
+                label: record.salary == null ? 'Add salary' : 'Edit salary',
+                onTap: () => showSalarySheet(context, month),
+              ),
+            ),
+            CircleIconButton(
+              icon: Icons.calculate_outlined,
+              label: 'Calculator',
+              size: 52,
+              onTap: () => openCalculator(context, month),
+            ),
+          ],
         ),
+        if (record.overBy > 0) ...[
+          const SizedBox(height: 14),
+          Pressable(
+            onTap: onOpenDivides,
+            pressedScale: 0.98,
+            child: WarningBox(
+              'You have divided ${context.money(record.overBy)} more than '
+              'your income.',
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         // The white card sits inside the dark panel, sharing its lower corners.
         Container(
@@ -255,31 +270,8 @@ class _MonthPage extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.all(18),
-                child: Row(
-                  spacing: 12,
-                  children: [
-                    Expanded(
-                      child: Figure(
-                        label: 'Salary',
-                        value: switch (record.salary) {
-                          final salary? => context.money(salary),
-                          null => 'Not added yet',
-                        },
-                      ),
-                    ),
-                    Expanded(
-                      child: Figure(
-                        label: 'Extra income',
-                        value: context.money(record.extra),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              _DividesPart(record: record, onTap: onOpenDivides),
-              _EntriesCard(record: record, onAddExtra: onAddExtra),
+              _QuickRow(month: month, onOpenDivides: onOpenDivides),
+              _RecentCard(record: record),
             ],
           ),
         ),
@@ -288,148 +280,102 @@ class _MonthPage extends StatelessWidget {
   }
 }
 
-/// How much of the income is divided. Opens the divides.
-class _DividesPart extends StatelessWidget {
-  const _DividesPart({required this.record, required this.onTap});
+/// The divides used most. Tapping one goes straight to the amount.
+class _QuickRow extends StatelessWidget {
+  const _QuickRow({required this.month, required this.onOpenDivides});
 
-  final MonthRecord record;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      pressedScale: 0.98,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-        child: Column(
-          children: [
-            Row(
-              spacing: 12,
-              children: [
-                Expanded(
-                  child: Figure(
-                    label: 'Divided',
-                    value: context.money(record.divided()),
-                  ),
-                ),
-                Expanded(
-                  child: Figure(
-                    label: 'Unallocated',
-                    value: context.money(record.unallocated),
-                    warn: record.overBy > 0,
-                  ),
-                ),
-              ],
-            ),
-            if (record.overBy > 0) ...[
-              const SizedBox(height: 14),
-              WarningBox(
-                'You have divided ${context.money(record.overBy)} more than '
-                'your income.',
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Shown until the month has a salary, on whatever day that is.
-class _AddSalaryCard extends StatelessWidget {
-  const _AddSalaryCard({required this.month});
+  static const _count = 5;
 
   final Month month;
+  final VoidCallback onOpenDivides;
 
   @override
   Widget build(BuildContext context) {
-    final thisMonth = month == context.store.today;
-    return AppCard(
+    final divides = context.store.mostUsed(month).take(_count).toList();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const IconCircle(
-                icon: Icons.payments_outlined,
-                background: AppColors.cardRaised,
-                foreground: AppColors.white,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  thisMonth
-                      ? "Add this month's salary"
-                      : "Add ${month.name}'s salary",
-                  style: appText(
-                    17,
-                    weight: FontWeight.w600,
-                    color: AppColors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
           Text(
-            'Any day is fine. Add it whenever it arrives.',
-            style: appText(14, color: AppColors.mutedOnDark, height: 1.4),
+            'Quick add',
+            style: appText(
+              15,
+              weight: FontWeight.w600,
+              color: AppColors.mutedOnDark,
+            ),
           ),
-          const SizedBox(height: 16),
-          PrimaryButton(
-            label: 'Add salary',
-            onTap: () => showSalarySheet(context, month),
-          ),
+          const SizedBox(height: 14),
+          if (divides.isEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: DarkPill(
+                icon: Icons.donut_large_rounded,
+                label: 'Set up divides for ${month.name}',
+                onTap: onOpenDivides,
+              ),
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final divide in divides)
+                  Expanded(
+                    child: Pressable(
+                      onTap: () => openAddCost(context, divide: divide.id),
+                      child: Column(
+                        children: [
+                          IconCircle(
+                            icon: divide.icon.data,
+                            size: 50,
+                            background: divide.colour.color,
+                            foreground: AppColors.white,
+                          ),
+                          const SizedBox(height: 8),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: Text(
+                              divide.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: appText(12, color: AppColors.white),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                // Fewer divides keep the same places from the left.
+                for (var i = divides.length; i < _count; i++) const Spacer(),
+              ],
+            ),
         ],
       ),
     );
   }
 }
 
-class _EntriesCard extends StatelessWidget {
-  const _EntriesCard({required this.record, required this.onAddExtra});
+/// The newest costs, savings and income of the month.
+class _RecentCard extends StatelessWidget {
+  const _RecentCard({required this.record});
 
   final MonthRecord record;
-  final VoidCallback onAddExtra;
 
   @override
   Widget build(BuildContext context) {
-    final rows = [
-      for (final income in record.incomes)
-        ListRow(
-          icon: Icons.add_card_rounded,
-          title: income.note.isEmpty ? 'Extra income' : income.note,
-          subtitle: formatDay(income.addedAt.toLocal()),
-          value: context.money(income.cents, showPlus: true),
-          onTap: () => showIncomeSheet(context, income),
-        ),
-      if (record.salary case final salary?)
-        ListRow(
-          icon: Icons.payments_outlined,
-          title: 'Salary',
-          subtitle: formatDay(record.salaryAddedAt!),
-          value: context.money(salary, showPlus: true),
-          showDivider: false,
-          onTap: () => showSalarySheet(context, record.month),
-        ),
-    ];
+    final lines = record.lines.take(6).toList();
     return AppCard.white(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           CardHeader(
-            title: 'Income',
-            // With a salary, the orange button above does this.
-            trailing: record.salary == null
-                ? OutlinePill(
-                    icon: Icons.add_rounded,
-                    label: 'Add extra',
-                    onTap: onAddExtra,
-                  )
-                : null,
+            title: 'Recent entries',
+            trailing: SeeAllButton(
+              onTap: () => openEntries(context, record.month),
+            ),
           ),
           const SizedBox(height: 4),
-          if (rows.isEmpty)
+          if (lines.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: Text(
@@ -439,7 +385,8 @@ class _EntriesCard extends StatelessWidget {
               ),
             )
           else
-            ...rows,
+            for (final (i, line) in lines.indexed)
+              LogRow(line: line, showDivider: i < lines.length - 1),
         ],
       ),
     );

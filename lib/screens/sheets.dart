@@ -134,12 +134,16 @@ class _SalaryFormState extends State<SalaryForm> {
 }
 
 /// Changes or removes extra income that was saved before.
-Future<void> showIncomeSheet(BuildContext context, Income income) =>
-    showAppSheet<void>(
-      context,
-      title: 'Extra income',
-      builder: (_) => _IncomeForm(income: income),
-    );
+Future<void> showIncomeSheet(BuildContext context, Income income) async {
+  final store = context.readStore;
+  final message = await showAppSheet<String>(
+    context,
+    title: 'Extra income',
+    builder: (_) => _IncomeForm(income: income),
+  );
+  if (message == null || !context.mounted) return;
+  showNote(context, message, onUndo: () => store.restoreIncome(income));
+}
 
 class _IncomeForm extends StatefulWidget {
   const _IncomeForm({required this.income});
@@ -171,12 +175,14 @@ class _IncomeFormState extends State<_IncomeForm> {
       _entry.cents,
       _note.text,
     );
-    if (mounted) Navigator.pop(context);
+    if (mounted) Navigator.pop(context, 'Changes saved.');
   }
 
   Future<void> _remove() async {
-    await context.readStore.deleteIncome(widget.income.id);
-    if (mounted) Navigator.pop(context);
+    final store = context.readStore;
+    await store.deleteIncome(widget.income.id);
+    final amount = formatMoney(widget.income.cents, store.currency);
+    if (mounted) Navigator.pop(context, '$amount removed.');
   }
 
   @override
@@ -203,26 +209,30 @@ class _IncomeFormState extends State<_IncomeForm> {
           onSave: _entry.cents == 0 ? null : _save,
         ),
         const SizedBox(height: 8),
-        RemoveButton(label: 'Remove this income', onRemove: _remove),
+        // One tap is enough, because it can be undone.
+        SaveButton.quiet(label: 'Remove this income', onSave: _remove),
       ],
     );
   }
 }
 
 /// Asks for a note. Returns null when closed without choosing.
-Future<String?> showNoteSheet(BuildContext context, String note) =>
-    showAppSheet<String>(
-      context,
-      title: 'Note',
-      builder: (context) => _TextForm(
-        initial: note,
-        hint: 'For example Bonus',
-        maxLength: noteLength,
-        buttonLabel: 'Use this note',
-        allowEmpty: true,
-        onSave: (text) async => Navigator.pop(context, text),
-      ),
-    );
+Future<String?> showNoteSheet(
+  BuildContext context,
+  String note, {
+  required String hint,
+}) => showAppSheet<String>(
+  context,
+  title: 'Note',
+  builder: (context) => _TextForm(
+    initial: note,
+    hint: hint,
+    maxLength: noteLength,
+    buttonLabel: 'Use this note',
+    allowEmpty: true,
+    onSave: (text) async => Navigator.pop(context, text),
+  ),
+);
 
 Future<void> showNameSheet(BuildContext context) => showAppSheet<void>(
   context,

@@ -5,6 +5,7 @@ import 'package:divide/data/app_database.dart';
 import 'package:divide/data/app_store.dart';
 import 'package:divide/data/divide_look.dart';
 import 'package:divide/data/divide_record.dart';
+import 'package:divide/screens/log_row.dart';
 import 'package:divide/theme/app_theme.dart';
 import 'package:divide/util/month.dart';
 import 'package:drift/native.dart';
@@ -19,6 +20,12 @@ const december = Month(2026, 12);
 Future<void> tapText(WidgetTester tester, String text) async {
   final target = find.text(text).hitTestable().last;
   await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+/// Taps a divide in the quick row of Home, not an entry with the same name.
+Future<void> tapQuick(WidgetTester tester, String divide) async {
+  await tester.tap(find.text(divide).hitTestable().first);
   await tester.pumpAndSettle();
 }
 
@@ -147,6 +154,56 @@ void main() {
       await tapLabel(tester, 'Back');
       Navigator.of(tester.element(find.text('Save salary'))).pop();
       await tester.pumpAndSettle();
+      // Every state of the cost screen, in the tab and on its own.
+      await store.addDivide(const Month(2026, 9), savings);
+      final [wide, _, bank] = store.record(const Month(2026, 9)).divides;
+      for (final (divide, item) in [
+        (wide.id, wide.items.first.id),
+        (bank.id, null),
+        (null, null),
+      ]) {
+        for (var i = 0; i < 2; i++) {
+          await store.addEntry(
+            EntryDetails(
+              month: const Month(2026, 9),
+              day: DateTime(2025, 9, 30),
+              cents: 99999999999,
+              divide: divide,
+              item: item,
+              note:
+                  'A note that is as long as the app allows a note to be, 60 c',
+            ),
+          );
+        }
+      }
+      await tester.pumpAndSettle();
+      await visitTabs();
+      await tapLabel(tester, 'Add');
+      await tester.ensureVisible(find.text('No divide').last);
+      await tester.pumpAndSettle();
+      await tapText(tester, 'No divide');
+      await typeAmount(tester, '999999999.99');
+      await tapText(tester, 'Today, for Sep');
+      expect(find.text('When was it?'), findsOneWidget);
+      await tapText(tester, 'Yesterday');
+      await tapText(tester, 'Extra income');
+      await tapLabel(tester, 'Home');
+      // Above the navigation bar.
+      await Scrollable.ensureVisible(
+        tester.element(find.text('See all')),
+        alignment: 0.3,
+      );
+      await tester.pumpAndSettle();
+      await tapText(tester, 'See all');
+      await tapText(tester, 'All divides');
+      await tapText(tester, 'Savings');
+      expect(find.textContaining('Put in •'), findsWidgets);
+      await tester.tap(find.textContaining('Put in •').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Take out').hitTestable(), findsOneWidget);
+      await tapLabel(tester, 'Back');
+      await tapLabel(tester, 'Back');
+
       await tapLabel(tester, 'Divides');
       // The empty month offers the copy.
       await store.addDivide(const Month(2026, 11), food);
@@ -169,7 +226,7 @@ void main() {
       await tester.ensureVisible(find.text('I will add it later'));
       await tapText(tester, 'I will add it later');
       expect(store.name, 'Nimal');
-      expect(find.text("Add this month's salary"), findsOneWidget);
+      expect(find.text('Add salary'), findsOneWidget);
     });
   }
 
@@ -202,12 +259,11 @@ void main() {
 
   testWidgets('a salary can be added, then edited', (tester) async {
     final store = await startApp(tester);
-    expect(find.text("Add this month's salary"), findsOneWidget);
     await tapText(tester, 'Add salary');
     await typeAmount(tester, '1000.5');
     await tapText(tester, 'Save salary');
     expect(store.record(december).salary, 100050);
-    expect(find.text("Add this month's salary"), findsNothing);
+    expect(find.text('Add salary'), findsNothing);
     expect(money('Rs 1,000.50'), findsWidgets);
 
     await tapText(tester, 'Edit salary');
@@ -255,7 +311,7 @@ void main() {
     expect(store.record(december).salary, 100);
     await tapText(tester, 'Tap again to remove');
     expect(store.record(december).salary, isNull);
-    expect(find.text("Add this month's salary"), findsOneWidget);
+    expect(find.text('Add salary'), findsOneWidget);
   });
 
   testWidgets('swiping, arrows and the list move between months', (
@@ -266,7 +322,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.selected, november);
     expect(find.text('November 2026'), findsOneWidget);
-    expect(find.text("Add November's salary"), findsOneWidget);
+    expect(find.text('Nothing added for November 2026 yet.'), findsOneWidget);
 
     // Fast taps must all count, even while the page is still moving.
     for (var i = 0; i < 3; i++) {
@@ -275,22 +331,23 @@ void main() {
     }
     await tester.pumpAndSettle();
     expect(store.selected, const Month(2027, 2));
-    expect(find.text("Add February's salary"), findsOneWidget);
+    expect(find.text('Nothing added for February 2027 yet.'), findsOneWidget);
 
     await tapLabel(tester, 'Choose month');
     await tapLabel(tester, 'Year before');
     await tapText(tester, 'Mar');
     expect(store.selected, const Month(2026, 3));
-    expect(find.text("Add March's salary"), findsOneWidget);
+    expect(find.text('Nothing added for March 2026 yet.'), findsOneWidget);
   });
 
   testWidgets('extra income is added, changed and removed', (tester) async {
     usePhone(tester, const Size(412, 915), 1);
     final store = await startApp(tester);
     await tapLabel(tester, 'Add');
+    await tapText(tester, 'Extra income');
     await typeAmount(tester, '1250');
     expect(money('Rs 1,250'), findsOneWidget);
-    await tapText(tester, 'Add a note');
+    await tapText(tester, 'Note');
     await tester.enterText(find.byType(TextField), 'Bonus');
     await tapText(tester, 'Use this note');
     await tapText(tester, 'Add extra income');
@@ -304,8 +361,10 @@ void main() {
     await tapText(tester, 'Bonus');
     await tester.ensureVisible(find.text('Remove this income'));
     await tapText(tester, 'Remove this income');
-    await tapText(tester, 'Tap again to remove');
     expect(store.record(december).total, 0);
+    await tapText(tester, 'Undo');
+    expect(store.record(december).total, 1250000);
+    expect(find.text('Bonus').hitTestable(), findsOneWidget);
   });
 
   testWidgets('a divide with sub-items is created, changed and removed', (
@@ -353,7 +412,7 @@ void main() {
     await tapText(tester, 'Remove this sub-item');
     await tapText(tester, 'Tap again to remove');
     expect(warning, findsNothing);
-    expect(money('Rs 10,000.00 left'), findsOneWidget);
+    expect(money('Rs 10,000.00 not given to a sub-item'), findsOneWidget);
 
     await tapLabel(tester, 'Edit divide');
     await tapText(tester, 'Savings');
@@ -369,7 +428,6 @@ void main() {
       findsOneWidget,
     );
     await tapLabel(tester, 'Home');
-    expect(money('−Rs 20,000.00').hitTestable(), findsOneWidget);
     expect(
       find.textContaining('more than your income').hitTestable(),
       findsOneWidget,
@@ -426,7 +484,7 @@ void main() {
       findsOneWidget,
     );
     await tapLabel(tester, 'Back');
-    expect(find.text('Total income').hitTestable(), findsOneWidget);
+    expect(find.text('Money remaining').hitTestable(), findsOneWidget);
   });
 
   testWidgets('amount fields use the result of the calculator', (tester) async {
@@ -446,6 +504,7 @@ void main() {
     expect(store.record(december).salary, 33333);
 
     await tapLabel(tester, 'Add');
+    await tapText(tester, 'Extra income');
     await tapLabel(tester, 'Calculator');
     await typeAmount(tester, '5-9'.replaceAll('-', '−'));
     expect(find.text('Only an amount above 0 can be used'), findsOneWidget);
@@ -554,7 +613,7 @@ void main() {
     expect(names(december), ['Savings', 'Food']);
     expect(names(november), ['Food', 'Savings']);
     expect(
-      tester.getTopLeft(find.text('Food')).dy,
+      tester.getTopLeft(find.text('Food').last).dy,
       greaterThan(tester.getTopLeft(find.text('Savings').last).dy),
     );
   });
@@ -600,13 +659,236 @@ void main() {
     expect(money('+Rs 3,000.00').hitTestable(), findsOneWidget);
   });
 
+  testWidgets('a cost needs one tap on Home, the amount and save', (
+    tester,
+  ) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.saveSalary(december, 10000000);
+    await store.addDivide(december, food);
+    await startApp(tester, store: store);
+    await tapQuick(tester, 'Food');
+    await typeAmount(tester, '100');
+    expect(money('Rs 200.00 left for Food'), findsOneWidget);
+    await tapText(tester, 'Add cost');
+    expect(money('Rs 100.00 added to Food.'), findsOneWidget);
+    expect(money('−Rs 100.00').hitTestable(), findsOneWidget);
+    expect(
+      money('Rs 100.00 spent\nfrom Rs 100,000.00 income').hitTestable(),
+      findsOneWidget,
+    );
+    final entry = store.record(december).entries.single;
+    expect(entry.day, 20261225);
+
+    // More than planned.
+    await tapQuick(tester, 'Food');
+    await typeAmount(tester, '250');
+    expect(money('Rs 50.00 over the plan for Food'), findsOneWidget);
+    await tapText(tester, 'Add cost');
+    await tapLabel(tester, 'Divides');
+    expect(find.text('Overspent').hitTestable(), findsOneWidget);
+    expect(money('Rs 50.00').hitTestable(), findsOneWidget);
+    await tapText(tester, 'Undo');
+    expect(store.record(december).entries.single, entry);
+    expect(find.text('Overspent'), findsNothing);
+  });
+
+  testWidgets('the Add tab waits for a divide and offers its sub-items', (
+    tester,
+  ) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.addDivide(december, food);
+    final id = store.record(december).divides.single.id;
+    await store.addSubItem(id, 'Rice', 5000);
+    await startApp(tester, store: store);
+    await tapLabel(tester, 'Add');
+    await typeAmount(tester, '60');
+    await tapText(tester, 'Choose a divide');
+    expect(store.record(december).entries, isEmpty);
+    await tapText(tester, 'Food');
+    await tapText(tester, 'Rice');
+    expect(money('Rs 10.00 over the plan for Rice'), findsOneWidget);
+    await tapText(tester, 'Note');
+    await tester.enterText(find.byType(TextField), ' Market ');
+    await tapText(tester, 'Use this note');
+    await tapText(tester, 'Today');
+    await tapText(tester, 'Yesterday');
+    expect(find.text('Yesterday'), findsOneWidget);
+    await tapText(tester, 'Add cost');
+    final entry = store.record(december).entries.single;
+    expect(entry.item, store.record(december).divides.single.items.single.id);
+    expect(entry.note, 'Market');
+    expect(entry.day, 20261224);
+    expect(find.text('Food • Rice').hitTestable(), findsOneWidget);
+    expect(find.text('Thu, 24 Dec • Market').hitTestable(), findsOneWidget);
+
+    // The tab starts empty again.
+    await tapLabel(tester, 'Add');
+    expect(money('Rs 0').hitTestable(), findsOneWidget);
+    expect(find.text('Today').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('the month follows the day, unless another one was chosen', (
+    tester,
+  ) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.addDivide(november, food);
+    await store.addDivide(december, food);
+    await startApp(tester, store: store);
+    await tapQuick(tester, 'Food');
+    await typeAmount(tester, '5');
+    await tapText(tester, 'Today');
+    await tester.tap(find.byTooltip('Previous month'));
+    await tester.pumpAndSettle();
+    await tapText(tester, '30');
+    await tapText(tester, 'Add cost');
+    // The divide of the same name in November was used.
+    expect(store.record(december).entries, isEmpty);
+    expect(store.record(november).divides.single.spent, 500);
+    expect(store.selected, november);
+
+    // Paid from November's money, but today.
+    await tapQuick(tester, 'Food');
+    await typeAmount(tester, '7');
+    expect(find.text('Today, for Nov'), findsOneWidget);
+    await tapText(tester, 'Add cost');
+    expect(store.record(november).entries.last.day, 20261225);
+    expect(store.record(november).spent, 1200);
+  });
+
+  testWidgets('money goes into savings and comes out again', (tester) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.saveSalary(december, 100000);
+    await store.addDivide(december, savings);
+    await startApp(tester, store: store);
+    await tapQuick(tester, 'Savings');
+    await typeAmount(tester, '300');
+    await tapText(tester, 'Put money in');
+    expect(store.record(december).remaining, 70000);
+    await tapQuick(tester, 'Savings');
+    await tapText(tester, 'Take out');
+    await typeAmount(tester, '50');
+    expect(money('Rs 250.00 saved in December'), findsOneWidget);
+    await tapText(tester, 'Take money out');
+    expect(store.record(december).saved, 25000);
+    expect(store.record(december).spent, 0);
+    expect(store.record(december).remaining, 75000);
+    expect(money('+Rs 50.00').hitTestable(), findsOneWidget);
+    expect(find.text('Taken out • Fri, 25 Dec'), findsOneWidget);
+    await tapLabel(tester, 'Divides');
+    // Saving more than planned is not a problem.
+    expect(find.text('Extra saved').hitTestable(), findsOneWidget);
+    expect(find.text('Overspent'), findsNothing);
+  });
+
+  testWidgets('an entry is changed and removed, and both can be undone', (
+    tester,
+  ) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.addDivide(december, food);
+    await store.addEntry(
+      EntryDetails(month: december, day: testDay, cents: 1200),
+    );
+    final before = store.record(december).entries.single;
+    await startApp(tester, store: store);
+    await tapText(tester, 'No divide');
+    expect(find.text('Edit entry'), findsOneWidget);
+    await typeAmount(tester, '5');
+    await tapText(tester, 'No divide');
+    await tapText(tester, 'Food');
+    await tapText(tester, 'Save changes');
+    expect(store.record(december).divides.single.spent, 12500);
+    await tapText(tester, 'Undo');
+    expect(store.record(december).entries.single, before);
+
+    await tapText(tester, 'No divide');
+    await tapLabel(tester, 'Remove this entry');
+    expect(store.record(december).entries, isEmpty);
+    await tapText(tester, 'Undo');
+    expect(store.record(december).entries.single, before);
+  });
+
+  testWidgets('a message with Undo goes away by itself', (tester) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.addEntry(
+      EntryDetails(month: december, day: testDay, cents: 1200),
+    );
+    await startApp(tester, store: store);
+    await tapText(tester, 'No divide');
+    await tapLabel(tester, 'Remove this entry');
+    expect(find.text('Undo'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('the full list is searched and filtered', (tester) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.saveSalary(december, 10000000);
+    for (final month in [november, december]) {
+      await store.addDivide(month, food);
+      await store.addDivide(month, savings);
+      final [first, second] = store.record(month).divides;
+      await store.addEntry(
+        EntryDetails(
+          month: month,
+          day: DateTime(2026, month.month, 5),
+          cents: 125000,
+          divide: first.id,
+          note: 'Market ${month.name}',
+        ),
+      );
+      await store.addEntry(
+        EntryDetails(
+          month: month,
+          day: DateTime(2026, month.month, 6),
+          cents: 700,
+          divide: second.id,
+        ),
+      );
+    }
+    await startApp(tester, store: store);
+    await tester.ensureVisible(find.text('See all'));
+    await tapText(tester, 'See all');
+    int rows() => find.byType(LogRow).hitTestable().evaluate().length;
+    expect(rows(), 3);
+    await tapQuick(tester, 'Savings');
+    expect(rows(), 1);
+    await tapText(tester, 'Income');
+    expect(rows(), 1);
+    expect(find.text('Salary').hitTestable(), findsOneWidget);
+    await tapText(tester, 'All');
+    await tester.enterText(find.byType(TextField), 'market 1,250');
+    await tester.pumpAndSettle();
+    expect(rows(), 1);
+    await tapText(tester, 'Show 1 more in another month');
+    expect(rows(), 2);
+    await tester.enterText(find.byType(TextField), 'nothing like this');
+    await tester.pumpAndSettle();
+    expect(rows(), 0);
+    await tapText(tester, 'Show everything');
+    expect(rows(), 5);
+    await tapText(tester, 'All divides');
+    await tapText(tester, 'Food');
+    expect(rows(), 2);
+    await tapText(tester, 'Costs');
+    expect(rows(), 2);
+    expect(money('−Rs 1,250.00').hitTestable(), findsNWidgets(4));
+  });
+
   testWidgets('the phone back button returns to Home', (tester) async {
     await startApp(tester);
     await tapLabel(tester, 'Settings');
-    expect(find.text('Total income').hitTestable(), findsNothing);
+    expect(find.text('Money remaining').hitTestable(), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Total income').hitTestable(), findsOneWidget);
+    expect(find.text('Money remaining').hitTestable(), findsOneWidget);
   });
 
   testWidgets('an update can still be installed when the data does not open', (

@@ -18,6 +18,7 @@ import '../widgets/month_stepper.dart';
 import '../widgets/pressable.dart';
 import '../widgets/screen_header.dart';
 import '../widgets/share_bar.dart';
+import '../widgets/spent_bar.dart';
 import '../widgets/warning_box.dart';
 import 'divide_screen.dart';
 import 'divide_sheets.dart';
@@ -315,7 +316,6 @@ class _DivideCard extends StatelessWidget {
                   iconColor: divide.colour.color,
                   title: divide.name,
                   subtitle: describeDivide(divide),
-                  value: context.money(divide.cents),
                   showDivider: false,
                   onTap: onTap,
                 ),
@@ -340,15 +340,22 @@ class _DivideCard extends StatelessWidget {
                 ),
             ],
           ),
-          if (divide.items.isNotEmpty)
-            Pressable(
-              onTap: onTap,
-              pressedScale: 0.98,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 13),
-                child: SubItemsTotal(divide: divide),
+          Pressable(
+            onTap: onTap,
+            pressedScale: 0.98,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Column(
+                children: [
+                  SpentSummary(divide: divide),
+                  if (divide.overBy > 0) ...[
+                    const SizedBox(height: 12),
+                    SubItemsWarning(divide: divide),
+                  ],
+                ],
               ),
             ),
+          ),
         ],
       ),
     );

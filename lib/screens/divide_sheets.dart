@@ -187,7 +187,15 @@ class _DivideFormState extends State<_DivideForm> {
           label: widget.divide == null ? 'Create divide' : 'Save changes',
           onSave: _entry.cents == 0 ? null : _save,
         ),
-        if (widget.divide != null) ...[
+        if (widget.divide case final divide?) ...[
+          if (divide.entries.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _Hint(
+              'If you remove it, what you spent stays in the list '
+              'without a divide.',
+              warn: false,
+            ),
+          ],
           const SizedBox(height: 8),
           RemoveButton(label: 'Remove this divide', onRemove: _remove),
         ],

@@ -63,6 +63,29 @@ class AppStore extends ChangeNotifier {
     return newest;
   }
 
+  /// The day now, without the time.
+  DateTime get todayDay {
+    final now = _now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  /// The divides of [month], those used most in the last three months first.
+  /// They are matched by name, because every month has its own.
+  List<DivideRecord> mostUsed(Month month) {
+    final uses = <String, int>{};
+    for (var back = 0; back < 3; back++) {
+      for (final divide in record(month + -back).divides) {
+        uses[divide.name] = (uses[divide.name] ?? 0) + divide.entries.length;
+      }
+    }
+    final divides = record(month).divides.indexed.toList()
+      ..sort((a, b) {
+        final byUse = uses[b.$2.name]!.compareTo(uses[a.$2.name]!);
+        return byUse != 0 ? byUse : a.$1.compareTo(b.$1);
+      });
+    return [for (final (_, divide) in divides) divide];
+  }
+
   /// Opens and reads the database. Problems are kept in [failed], so the app
   /// can still start and offer an update that fixes them.
   Future<void> load() async {
@@ -89,9 +112,17 @@ class AppStore extends ChangeNotifier {
     final incomes = await db.select(db.incomes).get();
     final divides = await db.select(db.divides).get();
     final subItems = await db.select(db.subItems).get();
+    final entries = await db.select(db.entries).get();
     incomes.sort((a, b) => b.id.compareTo(a.id));
     divides.sort((a, b) => a.position.compareTo(b.position));
     subItems.sort((a, b) => a.id.compareTo(b.id));
+    // Entries grow into thousands, so each list is found without searching.
+    final byMonth = <int, List<Entry>>{};
+    final byDivide = <int, List<Entry>>{};
+    for (final entry in entries) {
+      (byMonth[entry.month] ??= []).add(entry);
+      if (entry.divide case final id?) (byDivide[id] ??= []).add(entry);
+    }
     _settings = {for (final row in settings) row.name: row.value};
     _records = {
       for (final row in months)
@@ -103,15 +134,17 @@ class AppStore extends ChangeNotifier {
             for (final income in incomes)
               if (income.month == row.id) income,
           ],
+          entries: byMonth[row.id] ?? const [],
           divides: [
             for (final divide in divides)
               if (divide.month == row.id)
                 (
-                  divide,
-                  [
+                  divide: divide,
+                  items: [
                     for (final item in subItems)
                       if (item.divide == divide.id) item,
                   ],
+                  entries: byDivide[divide.id] ?? const [],
                 ),
           ],
         ),
@@ -167,8 +200,14 @@ class AppStore extends ChangeNotifier {
   Future<void> removeSalary(Month month) =>
       _change((db) => db.removeSalary(month));
 
-  Future<void> addIncome(Month month, int cents, String note) =>
-      _change((db) => db.addIncome(month, cents, note.trim(), _now()));
+  /// Returns the id of the new income.
+  Future<int> addIncome(Month month, int cents, String note) async {
+    late final int id;
+    await _change(
+      (db) async => id = await db.addIncome(month, cents, note.trim(), _now()),
+    );
+    return id;
+  }
 
   Future<void> updateIncome(int id, int cents, String note) =>
       _change((db) => db.updateIncome(id, cents, note.trim()));
@@ -209,6 +248,36 @@ class AppStore extends ChangeNotifier {
       _change((db) => db.setSubItemAmounts(cents));
 
   Future<void> deleteSubItem(int id) => _change((db) => db.deleteSubItem(id));
+
+  /// Returns the id of the new entry.
+  Future<int> addEntry(EntryDetails details) async {
+    late final int id;
+    await _change((db) async => id = await db.addEntry(_entry(details)));
+    return id;
+  }
+
+  Future<void> updateEntry(int id, EntryDetails details) =>
+      _change((db) => db.updateEntry(id, _entry(details)));
+
+  static EntriesCompanion _entry(EntryDetails details) => EntriesCompanion(
+    month: Value(details.month.id),
+    divide: Value(details.divide),
+    item: Value(details.item),
+    cents: Value(details.cents),
+    isReturn: Value(details.isReturn),
+    day: Value(dayId(details.day)),
+    note: Value(details.note.trim()),
+  );
+
+  Future<void> deleteEntry(int id) => _change((db) => db.deleteEntry(id));
+
+  /// Undoes a change or removal by saving [entry] as it was before.
+  Future<void> restoreEntry(Entry entry) =>
+      _change((db) => db.restoreEntry(entry));
+
+  /// Undoes a change or removal by saving [income] as it was before.
+  Future<void> restoreIncome(Income income) =>
+      _change((db) => db.restoreIncome(income));
 }
 
 /// Gives every screen and sheet the [AppStore] and rebuilds them on changes.

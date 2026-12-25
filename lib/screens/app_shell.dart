@@ -67,10 +67,14 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
-  void _open(AppTab tab) => setState(() {
-    _tab = tab;
-    _visited.add(tab);
-  });
+  void _open(AppTab tab) {
+    // A message from before would cover the save button.
+    if (tab == AppTab.add) ScaffoldMessenger.of(context).clearSnackBars();
+    setState(() {
+      _tab = tab;
+      _visited.add(tab);
+    });
+  }
 
   void _goHome() => _open(AppTab.home);
 

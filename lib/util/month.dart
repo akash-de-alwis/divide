@@ -46,8 +46,27 @@ class Month implements Comparable<Month> {
   String toString() => label;
 }
 
-/// For example "Fri, 25 December".
-String formatDay(DateTime date) {
+/// For example "Fri, 25 December", or "Fri, 25 Dec" when [short].
+String formatDay(DateTime date, {bool short = false}) {
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  return '${days[date.weekday - 1]}, ${date.day} ${Month.of(date).name}';
+  final month = Month.of(date);
+  return '${days[date.weekday - 1]}, ${date.day} '
+      '${short ? month.short : month.name}';
+}
+
+/// A day as one number that can be saved, for example 20261225.
+int dayId(DateTime day) => day.year * 10000 + day.month * 100 + day.day;
+
+/// Reads a saved [dayId].
+DateTime dayFromId(int id) => DateTime(id ~/ 10000, id ~/ 100 % 100, id % 100);
+
+/// Short enough for a button, for example "Today", "Yesterday", "12 Dec" or
+/// "12 Dec 2025".
+String shortDay(DateTime day, DateTime today) {
+  if (day == today) return 'Today';
+  if (day == DateTime(today.year, today.month, today.day - 1)) {
+    return 'Yesterday';
+  }
+  final year = day.year == today.year ? '' : ' ${day.year}';
+  return '${day.day} ${Month.of(day).short}$year';
 }

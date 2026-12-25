@@ -15,6 +15,7 @@ class ListRow extends StatelessWidget {
     this.onTap,
     this.showDivider = true,
     this.iconColor,
+    this.warn = false,
   });
 
   final IconData icon;
@@ -27,6 +28,9 @@ class ListRow extends StatelessWidget {
 
   /// Fills the icon circle and makes the icon white.
   final Color? iconColor;
+
+  /// Writes the subtitle in red.
+  final bool warn;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +69,10 @@ class ListRow extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: appText(12, color: AppColors.mutedOnLight),
+                    style: appText(
+                      12,
+                      color: warn ? AppColors.warning : AppColors.mutedOnLight,
+                    ),
                   ),
                 ],
               ],

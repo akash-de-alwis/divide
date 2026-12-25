@@ -62,17 +62,53 @@ class AppSheet extends StatelessWidget {
   }
 }
 
-/// Shows a short message above the navigation bar.
-void showNote(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
+/// Shows a short message above the navigation bar, with an Undo button when
+/// [onUndo] is given.
+void showNote(
+  BuildContext context,
+  String message, {
+  Future<void> Function()? onUndo,
+}) {
+  final messenger = ScaffoldMessenger.of(context);
+  final margin = EdgeInsets.fromLTRB(20, 0, 20, navBarClearance(context));
+
+  void show(String message, SnackBarAction? action) => messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.cardRaised,
-        margin: EdgeInsets.fromLTRB(20, 0, 20, navBarClearance(context)),
+        margin: margin,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         content: Text(message, style: appText(14, color: AppColors.white)),
+        action: action,
+        // By default a message with a button never goes away by itself.
+        persist: false,
+        duration: Duration(seconds: action == null ? 4 : 6),
       ),
     );
+
+  show(
+    message,
+    onUndo == null
+        ? null
+        : SnackBarAction(
+            label: 'Undo',
+            textColor: AppColors.accent,
+            onPressed: () async {
+              try {
+                await onUndo();
+              } on Object catch (error, stack) {
+                FlutterError.reportError(
+                  FlutterErrorDetails(
+                    exception: error,
+                    stack: stack,
+                    library: 'divide',
+                  ),
+                );
+                show('This could not be undone.', null);
+              }
+            },
+          ),
+  );
 }

@@ -88,6 +88,40 @@ class SubItems extends Table {
   IntColumn get cents => integer().check(cents.isBiggerThanValue(0))();
 }
 
+/// Money really spent, or moved into or out of savings.
+@DataClassName('Entry')
+class Entries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The month whose money it was, which can differ from the month of [day].
+  IntColumn get month => integer().references(Months, #id)();
+
+  /// Empty when it belongs to no divide. Removing a divide or a sub-item must
+  /// never remove the money that was spent.
+  IntColumn get divide => integer().nullable().references(
+    Divides,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  IntColumn get item => integer().nullable().references(
+    SubItems,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+
+  /// Whole cents, always above zero.
+  // ignore: recursive_getters, this is how Drift describes a check
+  IntColumn get cents => integer().check(cents.isBiggerThanValue(0))();
+
+  /// True when the money came back, such as money taken out of savings.
+  BoolColumn get isReturn => boolean()();
+
+  /// The calendar day as one number, for example 20261225, so it stays the
+  /// same day in every time zone.
+  IntColumn get day => integer()();
+  TextColumn get note => text()();
+}
+
 /// Small named values such as the owner's name.
 class Settings extends Table {
   TextColumn get name => text()();
@@ -100,13 +134,13 @@ class Settings extends Table {
 /// The app's only storage. To change a table: raise [schemaVersion], run
 /// `dart run drift_dev make-migrations`, and write the new migration step, so
 /// an update never deletes what the owner has saved.
-@DriftDatabase(tables: [Months, Incomes, Divides, SubItems, Settings])
+@DriftDatabase(tables: [Months, Incomes, Divides, SubItems, Entries, Settings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'divide'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -115,6 +149,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(schema.divides);
         await m.createTable(schema.subItems);
       },
+      from2To3: (m, schema) => m.createTable(schema.entries),
     ),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
@@ -148,10 +183,11 @@ class AppDatabase extends _$AppDatabase {
     mode: InsertMode.insertOrIgnore,
   );
 
-  Future<void> addIncome(Month month, int cents, String note, DateTime now) =>
+  /// Returns the id of the new income.
+  Future<int> addIncome(Month month, int cents, String note, DateTime now) =>
       transaction(() async {
         await _ensureMonth(month);
-        await into(incomes).insert(
+        return into(incomes).insert(
           IncomesCompanion.insert(
             month: month.id,
             cents: cents,
@@ -263,6 +299,30 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> deleteSubItem(int id) =>
       (delete(subItems)..where((row) => row.id.equals(id))).go();
+
+  /// Returns the id of the new entry.
+  Future<int> addEntry(EntriesCompanion entry) => transaction(() async {
+    await _ensureMonth(Month.fromId(entry.month.value));
+    return into(entries).insert(entry);
+  });
+
+  Future<void> updateEntry(int id, EntriesCompanion entry) =>
+      transaction(() async {
+        await _ensureMonth(Month.fromId(entry.month.value));
+        await (update(entries)..where((row) => row.id.equals(id))).write(entry);
+      });
+
+  Future<void> deleteEntry(int id) =>
+      (delete(entries)..where((row) => row.id.equals(id))).go();
+
+  /// Puts an entry back exactly as it was, after a change or removal.
+  Future<void> restoreEntry(Entry entry) =>
+      // Without the companion, columns that were empty would not be emptied.
+      into(entries).insertOnConflictUpdate(entry.toCompanion(false));
+
+  /// Puts extra income back exactly as it was, after a change or removal.
+  Future<void> restoreIncome(Income income) =>
+      into(incomes).insertOnConflictUpdate(income.toCompanion(false));
 
   Future<void> saveSetting(String name, String value) => into(
     settings,

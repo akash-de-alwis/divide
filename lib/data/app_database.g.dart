@@ -1484,6 +1484,512 @@ class SubItemsCompanion extends UpdateCompanion<SubItem> {
   }
 }
 
+class $EntriesTable extends Entries with TableInfo<$EntriesTable, Entry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _monthMeta = const VerificationMeta('month');
+  @override
+  late final GeneratedColumn<int> month = GeneratedColumn<int>(
+    'month',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES months (id)',
+    ),
+  );
+  static const VerificationMeta _divideMeta = const VerificationMeta('divide');
+  @override
+  late final GeneratedColumn<int> divide = GeneratedColumn<int>(
+    'divide',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES divides (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _itemMeta = const VerificationMeta('item');
+  @override
+  late final GeneratedColumn<int> item = GeneratedColumn<int>(
+    'item',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sub_items (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _centsMeta = const VerificationMeta('cents');
+  @override
+  late final GeneratedColumn<int> cents = GeneratedColumn<int>(
+    'cents',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(cents).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isReturnMeta = const VerificationMeta(
+    'isReturn',
+  );
+  @override
+  late final GeneratedColumn<bool> isReturn = GeneratedColumn<bool>(
+    'is_return',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_return" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    month,
+    divide,
+    item,
+    cents,
+    isReturn,
+    day,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Entry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('month')) {
+      context.handle(
+        _monthMeta,
+        month.isAcceptableOrUnknown(data['month']!, _monthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_monthMeta);
+    }
+    if (data.containsKey('divide')) {
+      context.handle(
+        _divideMeta,
+        divide.isAcceptableOrUnknown(data['divide']!, _divideMeta),
+      );
+    }
+    if (data.containsKey('item')) {
+      context.handle(
+        _itemMeta,
+        item.isAcceptableOrUnknown(data['item']!, _itemMeta),
+      );
+    }
+    if (data.containsKey('cents')) {
+      context.handle(
+        _centsMeta,
+        cents.isAcceptableOrUnknown(data['cents']!, _centsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_centsMeta);
+    }
+    if (data.containsKey('is_return')) {
+      context.handle(
+        _isReturnMeta,
+        isReturn.isAcceptableOrUnknown(data['is_return']!, _isReturnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isReturnMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_noteMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Entry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Entry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      month: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}month'],
+      )!,
+      divide: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}divide'],
+      ),
+      item: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}item'],
+      ),
+      cents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cents'],
+      )!,
+      isReturn: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_return'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+    );
+  }
+
+  @override
+  $EntriesTable createAlias(String alias) {
+    return $EntriesTable(attachedDatabase, alias);
+  }
+}
+
+class Entry extends DataClass implements Insertable<Entry> {
+  final int id;
+
+  /// The month whose money it was, which can differ from the month of [day].
+  final int month;
+
+  /// Empty when it belongs to no divide. Removing a divide or a sub-item must
+  /// never remove the money that was spent.
+  final int? divide;
+  final int? item;
+
+  /// Whole cents, always above zero.
+  final int cents;
+
+  /// True when the money came back, such as money taken out of savings.
+  final bool isReturn;
+
+  /// The calendar day as one number, for example 20261225, so it stays the
+  /// same day in every time zone.
+  final int day;
+  final String note;
+  const Entry({
+    required this.id,
+    required this.month,
+    this.divide,
+    this.item,
+    required this.cents,
+    required this.isReturn,
+    required this.day,
+    required this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['month'] = Variable<int>(month);
+    if (!nullToAbsent || divide != null) {
+      map['divide'] = Variable<int>(divide);
+    }
+    if (!nullToAbsent || item != null) {
+      map['item'] = Variable<int>(item);
+    }
+    map['cents'] = Variable<int>(cents);
+    map['is_return'] = Variable<bool>(isReturn);
+    map['day'] = Variable<int>(day);
+    map['note'] = Variable<String>(note);
+    return map;
+  }
+
+  EntriesCompanion toCompanion(bool nullToAbsent) {
+    return EntriesCompanion(
+      id: Value(id),
+      month: Value(month),
+      divide: divide == null && nullToAbsent
+          ? const Value.absent()
+          : Value(divide),
+      item: item == null && nullToAbsent ? const Value.absent() : Value(item),
+      cents: Value(cents),
+      isReturn: Value(isReturn),
+      day: Value(day),
+      note: Value(note),
+    );
+  }
+
+  factory Entry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Entry(
+      id: serializer.fromJson<int>(json['id']),
+      month: serializer.fromJson<int>(json['month']),
+      divide: serializer.fromJson<int?>(json['divide']),
+      item: serializer.fromJson<int?>(json['item']),
+      cents: serializer.fromJson<int>(json['cents']),
+      isReturn: serializer.fromJson<bool>(json['isReturn']),
+      day: serializer.fromJson<int>(json['day']),
+      note: serializer.fromJson<String>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'month': serializer.toJson<int>(month),
+      'divide': serializer.toJson<int?>(divide),
+      'item': serializer.toJson<int?>(item),
+      'cents': serializer.toJson<int>(cents),
+      'isReturn': serializer.toJson<bool>(isReturn),
+      'day': serializer.toJson<int>(day),
+      'note': serializer.toJson<String>(note),
+    };
+  }
+
+  Entry copyWith({
+    int? id,
+    int? month,
+    Value<int?> divide = const Value.absent(),
+    Value<int?> item = const Value.absent(),
+    int? cents,
+    bool? isReturn,
+    int? day,
+    String? note,
+  }) => Entry(
+    id: id ?? this.id,
+    month: month ?? this.month,
+    divide: divide.present ? divide.value : this.divide,
+    item: item.present ? item.value : this.item,
+    cents: cents ?? this.cents,
+    isReturn: isReturn ?? this.isReturn,
+    day: day ?? this.day,
+    note: note ?? this.note,
+  );
+  Entry copyWithCompanion(EntriesCompanion data) {
+    return Entry(
+      id: data.id.present ? data.id.value : this.id,
+      month: data.month.present ? data.month.value : this.month,
+      divide: data.divide.present ? data.divide.value : this.divide,
+      item: data.item.present ? data.item.value : this.item,
+      cents: data.cents.present ? data.cents.value : this.cents,
+      isReturn: data.isReturn.present ? data.isReturn.value : this.isReturn,
+      day: data.day.present ? data.day.value : this.day,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Entry(')
+          ..write('id: $id, ')
+          ..write('month: $month, ')
+          ..write('divide: $divide, ')
+          ..write('item: $item, ')
+          ..write('cents: $cents, ')
+          ..write('isReturn: $isReturn, ')
+          ..write('day: $day, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, month, divide, item, cents, isReturn, day, note);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Entry &&
+          other.id == this.id &&
+          other.month == this.month &&
+          other.divide == this.divide &&
+          other.item == this.item &&
+          other.cents == this.cents &&
+          other.isReturn == this.isReturn &&
+          other.day == this.day &&
+          other.note == this.note);
+}
+
+class EntriesCompanion extends UpdateCompanion<Entry> {
+  final Value<int> id;
+  final Value<int> month;
+  final Value<int?> divide;
+  final Value<int?> item;
+  final Value<int> cents;
+  final Value<bool> isReturn;
+  final Value<int> day;
+  final Value<String> note;
+  const EntriesCompanion({
+    this.id = const Value.absent(),
+    this.month = const Value.absent(),
+    this.divide = const Value.absent(),
+    this.item = const Value.absent(),
+    this.cents = const Value.absent(),
+    this.isReturn = const Value.absent(),
+    this.day = const Value.absent(),
+    this.note = const Value.absent(),
+  });
+  EntriesCompanion.insert({
+    this.id = const Value.absent(),
+    required int month,
+    this.divide = const Value.absent(),
+    this.item = const Value.absent(),
+    required int cents,
+    required bool isReturn,
+    required int day,
+    required String note,
+  }) : month = Value(month),
+       cents = Value(cents),
+       isReturn = Value(isReturn),
+       day = Value(day),
+       note = Value(note);
+  static Insertable<Entry> custom({
+    Expression<int>? id,
+    Expression<int>? month,
+    Expression<int>? divide,
+    Expression<int>? item,
+    Expression<int>? cents,
+    Expression<bool>? isReturn,
+    Expression<int>? day,
+    Expression<String>? note,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (month != null) 'month': month,
+      if (divide != null) 'divide': divide,
+      if (item != null) 'item': item,
+      if (cents != null) 'cents': cents,
+      if (isReturn != null) 'is_return': isReturn,
+      if (day != null) 'day': day,
+      if (note != null) 'note': note,
+    });
+  }
+
+  EntriesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? month,
+    Value<int?>? divide,
+    Value<int?>? item,
+    Value<int>? cents,
+    Value<bool>? isReturn,
+    Value<int>? day,
+    Value<String>? note,
+  }) {
+    return EntriesCompanion(
+      id: id ?? this.id,
+      month: month ?? this.month,
+      divide: divide ?? this.divide,
+      item: item ?? this.item,
+      cents: cents ?? this.cents,
+      isReturn: isReturn ?? this.isReturn,
+      day: day ?? this.day,
+      note: note ?? this.note,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (month.present) {
+      map['month'] = Variable<int>(month.value);
+    }
+    if (divide.present) {
+      map['divide'] = Variable<int>(divide.value);
+    }
+    if (item.present) {
+      map['item'] = Variable<int>(item.value);
+    }
+    if (cents.present) {
+      map['cents'] = Variable<int>(cents.value);
+    }
+    if (isReturn.present) {
+      map['is_return'] = Variable<bool>(isReturn.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('month: $month, ')
+          ..write('divide: $divide, ')
+          ..write('item: $item, ')
+          ..write('cents: $cents, ')
+          ..write('isReturn: $isReturn, ')
+          ..write('day: $day, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1698,6 +2204,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $IncomesTable incomes = $IncomesTable(this);
   late final $DividesTable divides = $DividesTable(this);
   late final $SubItemsTable subItems = $SubItemsTable(this);
+  late final $EntriesTable entries = $EntriesTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -1708,6 +2215,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     incomes,
     divides,
     subItems,
+    entries,
     settings,
   ];
   @override
@@ -1718,6 +2226,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('sub_items', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'divides',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('entries', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sub_items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('entries', kind: UpdateKind.update)],
     ),
   ]);
   @override
@@ -1773,6 +2295,25 @@ final class $$MonthsTableReferences
     ).filter((f) => f.month.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_dividesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$EntriesTable, List<Entry>> _entriesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.entries,
+    aliasName: 'months__id__entries__month',
+  );
+
+  $$EntriesTableProcessedTableManager get entriesRefs {
+    final manager = $$EntriesTableTableManager(
+      $_db,
+      $_db.entries,
+    ).filter((f) => f.month.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_entriesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1844,6 +2385,31 @@ class $$MonthsTableFilterComposer
           }) => $$DividesTableFilterComposer(
             $db: $db,
             $table: $db.divides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> entriesRefs(
+    Expression<bool> Function($$EntriesTableFilterComposer f) f,
+  ) {
+    final $$EntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.month,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.entries,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -1950,6 +2516,31 @@ class $$MonthsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> entriesRefs<T extends Object>(
+    Expression<T> Function($$EntriesTableAnnotationComposer a) f,
+  ) {
+    final $$EntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.month,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$MonthsTableTableManager
@@ -1965,7 +2556,11 @@ class $$MonthsTableTableManager
           $$MonthsTableUpdateCompanionBuilder,
           (MonthRow, $$MonthsTableReferences),
           MonthRow,
-          PrefetchHooks Function({bool incomesRefs, bool dividesRefs})
+          PrefetchHooks Function({
+            bool incomesRefs,
+            bool dividesRefs,
+            bool entriesRefs,
+          })
         > {
   $$MonthsTableTableManager(_$AppDatabase db, $MonthsTable table)
     : super(
@@ -2006,52 +2601,86 @@ class $$MonthsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({incomesRefs = false, dividesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (incomesRefs) db.incomes,
-                if (dividesRefs) db.divides,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (incomesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      MonthRow,
-                      $MonthsTable,
-                      Income,
-                      $IncomesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$MonthsTableReferences
-                          ._incomesRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$MonthsTableReferences(db, table, p0).incomesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'month',
-                      typedResults: items,
-                    ),
-                  if (dividesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      MonthRow,
-                      $MonthsTable,
-                      Divide,
-                      $DividesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$MonthsTableReferences
-                          ._dividesRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$MonthsTableReferences(db, table, p0).dividesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'month',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({
+                incomesRefs = false,
+                dividesRefs = false,
+                entriesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (incomesRefs) db.incomes,
+                    if (dividesRefs) db.divides,
+                    if (entriesRefs) db.entries,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (incomesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MonthRow,
+                          $MonthsTable,
+                          Income,
+                          $IncomesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MonthsTableReferences
+                              ._incomesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MonthsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).incomesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'month',
+                          typedResults: items,
+                        ),
+                      if (dividesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MonthRow,
+                          $MonthsTable,
+                          Divide,
+                          $DividesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MonthsTableReferences
+                              ._dividesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MonthsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).dividesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'month',
+                          typedResults: items,
+                        ),
+                      if (entriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MonthRow,
+                          $MonthsTable,
+                          Entry,
+                          $EntriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MonthsTableReferences
+                              ._entriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MonthsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).entriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'month',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -2068,7 +2697,11 @@ typedef $$MonthsTableProcessedTableManager =
       $$MonthsTableUpdateCompanionBuilder,
       (MonthRow, $$MonthsTableReferences),
       MonthRow,
-      PrefetchHooks Function({bool incomesRefs, bool dividesRefs})
+      PrefetchHooks Function({
+        bool incomesRefs,
+        bool dividesRefs,
+        bool entriesRefs,
+      })
     >;
 typedef $$IncomesTableCreateCompanionBuilder = IncomesCompanion Function({
   Value<int> id,
@@ -2440,6 +3073,25 @@ final class $$DividesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$EntriesTable, List<Entry>> _entriesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.entries,
+    aliasName: 'divides__id__entries__divide',
+  );
+
+  $$EntriesTableProcessedTableManager get entriesRefs {
+    final manager = $$EntriesTableTableManager(
+      $_db,
+      $_db.entries,
+    ).filter((f) => f.divide.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_entriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$DividesTableFilterComposer
@@ -2533,6 +3185,31 @@ class $$DividesTableFilterComposer
           }) => $$SubItemsTableFilterComposer(
             $db: $db,
             $table: $db.subItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> entriesRefs(
+    Expression<bool> Function($$EntriesTableFilterComposer f) f,
+  ) {
+    final $$EntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.divide,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.entries,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2700,6 +3377,31 @@ class $$DividesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> entriesRefs<T extends Object>(
+    Expression<T> Function($$EntriesTableAnnotationComposer a) f,
+  ) {
+    final $$EntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.divide,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$DividesTableTableManager
@@ -2715,7 +3417,11 @@ class $$DividesTableTableManager
           $$DividesTableUpdateCompanionBuilder,
           (Divide, $$DividesTableReferences),
           Divide,
-          PrefetchHooks Function({bool month, bool subItemsRefs})
+          PrefetchHooks Function({
+            bool month,
+            bool subItemsRefs,
+            bool entriesRefs,
+          })
         > {
   $$DividesTableTableManager(_$AppDatabase db, $DividesTable table)
     : super(
@@ -2780,63 +3486,90 @@ class $$DividesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({month = false, subItemsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (subItemsRefs) db.subItems],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (month) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.month,
-                        referencedTable: $$DividesTableReferences._monthTable(
-                          db,
-                        ),
-                        referencedColumn: $$DividesTableReferences
-                            ._monthTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({month = false, subItemsRefs = false, entriesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (subItemsRefs) db.subItems,
+                    if (entriesRefs) db.entries,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (month) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.month,
+                            referencedTable: $$DividesTableReferences
+                                ._monthTable(db),
+                            referencedColumn: $$DividesTableReferences
+                                ._monthTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (subItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Divide,
+                          $DividesTable,
+                          SubItem,
+                          $SubItemsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DividesTableReferences
+                              ._subItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DividesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).subItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'divide',
+                          typedResults: items,
+                        ),
+                      if (entriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Divide,
+                          $DividesTable,
+                          Entry,
+                          $EntriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DividesTableReferences
+                              ._entriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DividesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).entriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'divide',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (subItemsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Divide,
-                      $DividesTable,
-                      SubItem,
-                      $SubItemsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$DividesTableReferences
-                          ._subItemsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$DividesTableReferences(db, table, p0).subItemsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'divide',
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -2853,7 +3586,7 @@ typedef $$DividesTableProcessedTableManager =
       $$DividesTableUpdateCompanionBuilder,
       (Divide, $$DividesTableReferences),
       Divide,
-      PrefetchHooks Function({bool month, bool subItemsRefs})
+      PrefetchHooks Function({bool month, bool subItemsRefs, bool entriesRefs})
     >;
 typedef $$SubItemsTableCreateCompanionBuilder = SubItemsCompanion Function({
   Value<int> id,
@@ -2886,6 +3619,25 @@ final class $$SubItemsTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$EntriesTable, List<Entry>> _entriesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.entries,
+    aliasName: 'sub_items__id__entries__item',
+  );
+
+  $$EntriesTableProcessedTableManager get entriesRefs {
+    final manager = $$EntriesTableTableManager(
+      $_db,
+      $_db.entries,
+    ).filter((f) => f.item.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_entriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -2935,6 +3687,31 @@ class $$SubItemsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> entriesRefs(
+    Expression<bool> Function($$EntriesTableFilterComposer f) f,
+  ) {
+    final $$EntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.item,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -3026,6 +3803,31 @@ class $$SubItemsTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> entriesRefs<T extends Object>(
+    Expression<T> Function($$EntriesTableAnnotationComposer a) f,
+  ) {
+    final $$EntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entries,
+      getReferencedColumn: (t) => t.item,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$SubItemsTableTableManager
@@ -3041,7 +3843,7 @@ class $$SubItemsTableTableManager
           $$SubItemsTableUpdateCompanionBuilder,
           (SubItem, $$SubItemsTableReferences),
           SubItem,
-          PrefetchHooks Function({bool divide})
+          PrefetchHooks Function({bool divide, bool entriesRefs})
         > {
   $$SubItemsTableTableManager(_$AppDatabase db, $SubItemsTable table)
     : super(
@@ -3086,10 +3888,10 @@ class $$SubItemsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({divide = false}) {
+          prefetchHooksCallback: ({divide = false, entriesRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [],
+              explicitlyWatchedTables: [if (entriesRefs) db.entries],
               addJoins:
                   <
                     T extends TableManagerState<
@@ -3122,7 +3924,24 @@ class $$SubItemsTableTableManager
                     return state;
                   },
               getPrefetchedDataCallback: (items) async {
-                return [];
+                return [
+                  if (entriesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      SubItem,
+                      $SubItemsTable,
+                      Entry,
+                      $EntriesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$SubItemsTableReferences
+                          ._entriesRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$SubItemsTableReferences(db, table, p0).entriesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'item',
+                      typedResults: items,
+                    ),
+                ];
               },
             );
           },
@@ -3142,7 +3961,540 @@ typedef $$SubItemsTableProcessedTableManager =
       $$SubItemsTableUpdateCompanionBuilder,
       (SubItem, $$SubItemsTableReferences),
       SubItem,
-      PrefetchHooks Function({bool divide})
+      PrefetchHooks Function({bool divide, bool entriesRefs})
+    >;
+typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
+  Value<int> id,
+  required int month,
+  Value<int?> divide,
+  Value<int?> item,
+  required int cents,
+  required bool isReturn,
+  required int day,
+  required String note,
+});
+typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
+  Value<int> id,
+  Value<int> month,
+  Value<int?> divide,
+  Value<int?> item,
+  Value<int> cents,
+  Value<bool> isReturn,
+  Value<int> day,
+  Value<String> note,
+});
+
+final class $$EntriesTableReferences
+    extends BaseReferences<_$AppDatabase, $EntriesTable, Entry> {
+  $$EntriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $MonthsTable _monthTable(_$AppDatabase db) =>
+      db.months.createAlias('entries__month__months__id');
+
+  $$MonthsTableProcessedTableManager get month {
+    final $_column = $_itemColumn<int>('month')!;
+
+    final manager = $$MonthsTableTableManager(
+      $_db,
+      $_db.months,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_monthTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $DividesTable _divideTable(_$AppDatabase db) =>
+      db.divides.createAlias('entries__divide__divides__id');
+
+  $$DividesTableProcessedTableManager? get divide {
+    final $_column = $_itemColumn<int>('divide');
+    if ($_column == null) return null;
+    final manager = $$DividesTableTableManager(
+      $_db,
+      $_db.divides,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_divideTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $SubItemsTable _itemTable(_$AppDatabase db) =>
+      db.subItems.createAlias('entries__item__sub_items__id');
+
+  $$SubItemsTableProcessedTableManager? get item {
+    final $_column = $_itemColumn<int>('item');
+    if ($_column == null) return null;
+    final manager = $$SubItemsTableTableManager(
+      $_db,
+      $_db.subItems,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_itemTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$EntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $EntriesTable> {
+  $$EntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cents => $composableBuilder(
+    column: $table.cents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isReturn => $composableBuilder(
+    column: $table.isReturn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MonthsTableFilterComposer get month {
+    final $$MonthsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.month,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableFilterComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$DividesTableFilterComposer get divide {
+    final $$DividesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.divide,
+      referencedTable: $db.divides,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DividesTableFilterComposer(
+            $db: $db,
+            $table: $db.divides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SubItemsTableFilterComposer get item {
+    final $$SubItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.item,
+      referencedTable: $db.subItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.subItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $EntriesTable> {
+  $$EntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cents => $composableBuilder(
+    column: $table.cents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isReturn => $composableBuilder(
+    column: $table.isReturn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MonthsTableOrderingComposer get month {
+    final $$MonthsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.month,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableOrderingComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$DividesTableOrderingComposer get divide {
+    final $$DividesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.divide,
+      referencedTable: $db.divides,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DividesTableOrderingComposer(
+            $db: $db,
+            $table: $db.divides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SubItemsTableOrderingComposer get item {
+    final $$SubItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.item,
+      referencedTable: $db.subItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.subItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EntriesTable> {
+  $$EntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get cents =>
+      $composableBuilder(column: $table.cents, builder: (column) => column);
+
+  GeneratedColumn<bool> get isReturn =>
+      $composableBuilder(column: $table.isReturn, builder: (column) => column);
+
+  GeneratedColumn<int> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$MonthsTableAnnotationComposer get month {
+    final $$MonthsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.month,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$DividesTableAnnotationComposer get divide {
+    final $$DividesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.divide,
+      referencedTable: $db.divides,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DividesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.divides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SubItemsTableAnnotationComposer get item {
+    final $$SubItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.item,
+      referencedTable: $db.subItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.subItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EntriesTable,
+          Entry,
+          $$EntriesTableFilterComposer,
+          $$EntriesTableOrderingComposer,
+          $$EntriesTableAnnotationComposer,
+          $$EntriesTableCreateCompanionBuilder,
+          $$EntriesTableUpdateCompanionBuilder,
+          (Entry, $$EntriesTableReferences),
+          Entry,
+          PrefetchHooks Function({bool month, bool divide, bool item})
+        > {
+  $$EntriesTableTableManager(_$AppDatabase db, $EntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> month = const Value.absent(),
+                Value<int?> divide = const Value.absent(),
+                Value<int?> item = const Value.absent(),
+                Value<int> cents = const Value.absent(),
+                Value<bool> isReturn = const Value.absent(),
+                Value<int> day = const Value.absent(),
+                Value<String> note = const Value.absent(),
+              }) => EntriesCompanion(
+                id: id,
+                month: month,
+                divide: divide,
+                item: item,
+                cents: cents,
+                isReturn: isReturn,
+                day: day,
+                note: note,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int month,
+                Value<int?> divide = const Value.absent(),
+                Value<int?> item = const Value.absent(),
+                required int cents,
+                required bool isReturn,
+                required int day,
+                required String note,
+              }) => EntriesCompanion.insert(
+                id: id,
+                month: month,
+                divide: divide,
+                item: item,
+                cents: cents,
+                isReturn: isReturn,
+                day: day,
+                note: note,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EntriesTable, Entry>(table),
+                  $$EntriesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({month = false, divide = false, item = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (month) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.month,
+                            referencedTable: $$EntriesTableReferences
+                                ._monthTable(db),
+                            referencedColumn: $$EntriesTableReferences
+                                ._monthTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (divide) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.divide,
+                            referencedTable: $$EntriesTableReferences
+                                ._divideTable(db),
+                            referencedColumn: $$EntriesTableReferences
+                                ._divideTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (item) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.item,
+                            referencedTable: $$EntriesTableReferences
+                                ._itemTable(db),
+                            referencedColumn: $$EntriesTableReferences
+                                ._itemTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$EntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EntriesTable,
+      Entry,
+      $$EntriesTableFilterComposer,
+      $$EntriesTableOrderingComposer,
+      $$EntriesTableAnnotationComposer,
+      $$EntriesTableCreateCompanionBuilder,
+      $$EntriesTableUpdateCompanionBuilder,
+      (Entry, $$EntriesTableReferences),
+      Entry,
+      PrefetchHooks Function({bool month, bool divide, bool item})
     >;
 typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   required String name,
@@ -3295,6 +4647,8 @@ class $AppDatabaseManager {
       $$DividesTableTableManager(_db, _db.divides);
   $$SubItemsTableTableManager get subItems =>
       $$SubItemsTableTableManager(_db, _db.subItems);
+  $$EntriesTableTableManager get entries =>
+      $$EntriesTableTableManager(_db, _db.entries);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
 }

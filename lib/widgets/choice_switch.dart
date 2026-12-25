@@ -11,17 +11,19 @@ class ChoiceSwitch extends StatelessWidget {
     required this.options,
     required this.index,
     required this.onSelect,
+    this.height = 50,
   });
 
   /// At least two.
   final List<String> options;
   final int index;
   final ValueChanged<int> onSelect;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 50,
+      height: height,
       padding: const EdgeInsets.all(4),
       decoration: const ShapeDecoration(
         color: AppColors.tile,

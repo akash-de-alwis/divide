@@ -1,17 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/app_database.dart';
 import '../data/app_store.dart';
 import '../data/divide_record.dart';
+import '../data/log_line.dart';
 import '../data/month_record.dart';
 import '../theme/app_theme.dart';
 import '../util/money.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cards.dart';
+import '../widgets/figure.dart';
 import '../widgets/list_row.dart';
 import '../widgets/money_text.dart';
+import '../widgets/pressable.dart';
 import '../widgets/screen_header.dart';
+import '../widgets/spent_bar.dart';
 import '../widgets/warning_box.dart';
+import 'add_screen.dart';
 import 'divide_sheets.dart';
+import 'entries_screen.dart';
+import 'log_row.dart';
 
 /// For example "Savings • 25%", short enough to fit beside the amount.
 String describeDivide(DivideRecord divide) => switch (divide.percent) {
@@ -112,9 +120,46 @@ class _DivideScreenState extends State<DivideScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                BalanceText(cents: divide.cents, size: 40),
+                Text(
+                  divide.remainingLabel,
+                  style: appText(14, color: AppColors.mutedOnDark),
+                ),
+                const SizedBox(height: 2),
+                BalanceText(
+                  cents: (divide.remaining ?? 0).abs(),
+                  size: 40,
+                  color: divide.isOverspent
+                      ? AppColors.warningOnDark
+                      : AppColors.white,
+                ),
+                const SizedBox(height: 12),
+                SpentLine(divide: divide, onDark: true),
+                const SizedBox(height: 14),
+                Row(
+                  spacing: 12,
+                  children: [
+                    Expanded(
+                      child: Figure(
+                        label: 'Planned',
+                        value: context.money(divide.cents),
+                      ),
+                    ),
+                    Expanded(
+                      child: Figure(
+                        label: divide.spentLabel,
+                        value: context.money(divide.spent),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                ActionPill(
+                  icon: Icons.add_rounded,
+                  label: divide.isSavings ? 'Put in or take out' : 'Add cost',
+                  onTap: () => openAddCost(context, divide: divide.id),
+                ),
                 if (divide.percent != null && record.total == 0) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 14),
                   Text(
                     'Worked out when ${record.month.name} has income.',
                     style: appText(13, color: AppColors.mutedOnDark),
@@ -125,6 +170,8 @@ class _DivideScreenState extends State<DivideScreen> {
           ),
           const SizedBox(height: 10),
           _SubItemsCard(divide: divide),
+          const SizedBox(height: 10),
+          _EntriesCard(record: record, divide: divide),
         ],
       ),
     );
@@ -135,6 +182,17 @@ class _SubItemsCard extends StatelessWidget {
   const _SubItemsCard({required this.divide});
 
   final DivideRecord divide;
+
+  /// For example "Rs 100.00 left", short enough to fit beside the plan.
+  String _left(BuildContext context, SubItem item) {
+    final left = item.cents - divide.spentOn(item);
+    return switch ((left >= 0, divide.isSavings)) {
+      (true, false) => '${context.money(left)} left',
+      (true, true) => '${context.money(left)} left to save',
+      (false, false) => '${context.money(-left)} overspent',
+      (false, true) => '${context.money(-left)} extra saved',
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -167,6 +225,8 @@ class _SubItemsCard extends StatelessWidget {
               ListRow(
                 icon: divide.icon.data,
                 title: item.name,
+                subtitle: _left(context, item),
+                warn: divide.spentOn(item) > item.cents && !divide.isSavings,
                 value: context.money(item.cents),
                 onTap: () => showSubItemSheet(context, divide, item),
               ),
@@ -205,18 +265,95 @@ class SubItemsTotal extends StatelessWidget {
         ),
         if (over > 0) ...[
           const SizedBox(height: 10),
-          WarningBox(
-            'The sub-items are ${context.money(over)} more than '
-            '${divide.name} has.',
-          ),
+          SubItemsWarning(divide: divide),
         ] else if (divide.cents > 0) ...[
           const SizedBox(height: 2),
           Text(
-            '${context.money(divide.left)} left',
+            '${context.money(divide.left)} not given to a sub-item',
             style: appText(12.5, weight: FontWeight.w600, color: AppColors.ink),
           ),
         ],
       ],
     );
   }
+}
+
+class SubItemsWarning extends StatelessWidget {
+  const SubItemsWarning({super.key, required this.divide});
+
+  final DivideRecord divide;
+
+  @override
+  Widget build(BuildContext context) => WarningBox(
+    'The sub-items are ${context.money(divide.overBy)} more than '
+    '${divide.name} has.',
+  );
+}
+
+/// The newest entries of the divide.
+class _EntriesCard extends StatelessWidget {
+  const _EntriesCard({required this.record, required this.divide});
+
+  final MonthRecord record;
+  final DivideRecord divide;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = [
+      for (final line in record.lines)
+        if (line case EntryLine(divide: final own?) when own.id == divide.id)
+          line,
+    ];
+    final shown = lines.take(5).toList();
+    return AppCard.white(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CardHeader(
+            title: 'Recent entries',
+            trailing: lines.isEmpty
+                ? null
+                : SeeAllButton(
+                    onTap: () =>
+                        openEntries(context, record.month, divide: divide.name),
+                  ),
+          ),
+          const SizedBox(height: 4),
+          if (lines.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text(
+                divide.isSavings
+                    ? 'Nothing put in or taken out yet.'
+                    : 'Nothing spent yet.',
+                textAlign: TextAlign.center,
+                style: appText(14, color: AppColors.mutedOnLight),
+              ),
+            )
+          else
+            for (final (i, line) in shown.indexed)
+              LogRow(line: line, showDivider: i < shown.length - 1),
+        ],
+      ),
+    );
+  }
+}
+
+/// Quiet text button in the corner of a white card.
+class SeeAllButton extends StatelessWidget {
+  const SeeAllButton({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 0, 6),
+      child: Text(
+        'See all',
+        style: appText(14, weight: FontWeight.w600, color: AppColors.ink),
+      ),
+    ),
+  );
 }
