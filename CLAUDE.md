@@ -1,0 +1,41 @@
+# DIVIDE
+
+Personal Android app that tracks how the owner's monthly salary is divided and spent. The salary is different every month.
+
+## Working with the owner
+
+- The owner has no coding knowledge. Do everything yourself that you can.
+- When the owner must do something, explain it in simple language, one step at a time, and wait for that step to be done before giving the next.
+
+## Core features
+
+1. Enter or edit the salary for each month.
+2. Create "divides" (e.g. Transport, Savings, Food), each with optional sub-items (e.g. three transport methods inside Transport).
+3. A built-in calculator for working out the divides.
+4. A full report for every month.
+5. Very smooth animations, using 120Hz/144Hz when the phone supports it.
+6. In-app updates whenever the code changes.
+
+## Technical rules
+
+- Flutter (latest stable), Android only.
+- Package ID: `com.akashdealwis.divide`. Never change it after the first release: Android would treat it as a different app and the data would not carry over.
+- All data is stored locally in Drift/SQLite. No accounts, no server, free tools only.
+- Store money as whole cents (integers), never as decimals. This includes calculator results before they are saved.
+- Every database change needs a migration, so updates never delete the owner's data.
+- APKs are built and signed by GitHub Actions and published to GitHub Releases.
+- Never commit the signing key or passwords to the repository.
+- Every release must be signed with the same existing key. Never regenerate or overwrite it; otherwise updates will not install over the existing app.
+- Check that each package is still maintained before adding it.
+
+## UI reference
+
+`design/reference.png` is the visual style to follow. It shows a payments app, so take its look, not its features (no sending money, contacts or bills). What it shows:
+
+- Near-black background, dark grey raised panels, white cards, one orange accent (roughly `#FF6F37`, estimated by eye).
+- Large rounded corners on cards; pill-shaped buttons; circular icon buttons.
+- Clean geometric sans-serif. Very large balance figure with the cents dimmed.
+- Home: greeting, balance, orange action pills, a dark panel, then a white list card with round grey icons, title, small date line and right-aligned amount.
+- Floating black pill navigation bar with an orange circle behind the active icon.
+- Number entry: large amount on dark, white sheet below with a rounded-key keypad and a full-width orange button.
+- Analytics: white card with thin rounded orange/black bars per month, a tooltip, a W/M/Y pill switch, and a two-column grid of light grey cards.

@@ -1,0 +1,111 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_theme.dart';
+import '../util/money.dart';
+import 'pressable.dart';
+
+class KeypadKey extends StatelessWidget {
+  const KeypadKey({
+    super.key,
+    required this.onTap,
+    this.text,
+    this.icon,
+    this.label,
+    this.height = 56,
+  }) : assert(text != null || icon != null);
+
+  final VoidCallback onTap;
+  final String? text;
+  final IconData? icon;
+  final String? label;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      label: label,
+      pressedScale: 0.92,
+      child: Container(
+        height: height,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.tile,
+          borderRadius: BorderRadius.circular(26),
+        ),
+        child: icon != null
+            ? Icon(icon, size: 22, color: AppColors.ink)
+            : Text(
+                text!,
+                textScaler: TextScaler.noScaling,
+                style: appText(
+                  23,
+                  weight: FontWeight.w500,
+                  color: AppColors.ink,
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+/// The 12-key number pad used wherever an amount is entered.
+class AmountKeypad extends StatelessWidget {
+  const AmountKeypad({
+    super.key,
+    required this.entry,
+    required this.onChanged,
+    this.keyHeight = 56,
+  });
+
+  final AmountEntry entry;
+  final ValueChanged<AmountEntry> onChanged;
+  final double keyHeight;
+
+  static const _rows = [
+    ['1', '2', '3'],
+    ['4', '5', '6'],
+    ['7', '8', '9'],
+    ['.', '0', '<'],
+  ];
+
+  void _press(String key) {
+    HapticFeedback.selectionClick();
+    onChanged(key == '<' ? entry.backspace() : entry.press(key));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final row in _rows)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              spacing: 6,
+              children: [
+                for (final key in row)
+                  Expanded(
+                    child: key == '<'
+                        ? KeypadKey(
+                            icon: Icons.arrow_back_ios_new_rounded,
+                            label: 'Delete last digit',
+                            height: keyHeight,
+                            onTap: () => _press(key),
+                          )
+                        : KeypadKey(
+                            text: key,
+                            label: key == '.' ? 'Decimal point' : null,
+                            height: keyHeight,
+                            onTap: () => _press(key),
+                          ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,56 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_theme.dart';
+
+/// Makes any widget tappable, with a small shrink while it is held.
+class Pressable extends StatefulWidget {
+  const Pressable({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.label,
+    this.selected,
+    this.pressedScale = 0.95,
+  });
+
+  final VoidCallback? onTap;
+  final Widget child;
+
+  /// Spoken by screen readers; needed when the child has no text.
+  final String? label;
+  final bool? selected;
+  final double pressedScale;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _down = false;
+
+  void _setDown(bool value) {
+    if (_down != value) setState(() => _down = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.label,
+      selected: widget.selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onTapDown: widget.onTap == null ? null : (_) => _setDown(true),
+        onTapUp: (_) => _setDown(false),
+        onTapCancel: () => _setDown(false),
+        child: AnimatedScale(
+          scale: _down ? widget.pressedScale : 1,
+          duration: AppMotion.quick,
+          curve: AppMotion.curve,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}

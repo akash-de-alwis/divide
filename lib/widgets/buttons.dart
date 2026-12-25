@@ -1,0 +1,169 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_theme.dart';
+import 'pressable.dart';
+
+/// Orange pill with a round icon on the left, as used on Home.
+class ActionPill extends StatelessWidget {
+  const ActionPill({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        height: 52,
+        padding: const EdgeInsets.all(6),
+        decoration: const ShapeDecoration(
+          color: AppColors.accent,
+          shape: StadiumBorder(),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.white.withValues(alpha: 0.22),
+              ),
+              child: Icon(icon, size: 21, color: AppColors.white),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 4, right: 12),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: appText(
+                      16,
+                      weight: FontWeight.w600,
+                      color: AppColors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-width orange button for the main action of a sheet.
+class PrimaryButton extends StatelessWidget {
+  const PrimaryButton({super.key, required this.label, required this.onTap});
+
+  final String label;
+
+  /// Null shows the button as unavailable.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      pressedScale: 0.98,
+      child: AnimatedContainer(
+        duration: AppMotion.quick,
+        height: 56,
+        alignment: Alignment.center,
+        decoration: ShapeDecoration(
+          color: onTap == null ? AppColors.iconCircle : AppColors.accent,
+          shape: const StadiumBorder(),
+        ),
+        child: Text(
+          label,
+          style: appText(
+            16,
+            weight: FontWeight.w600,
+            color: onTap == null ? AppColors.mutedOnLight : AppColors.white,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Thin outlined pill for secondary actions on white cards.
+class OutlinePill extends StatelessWidget {
+  const OutlinePill({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: ShapeDecoration(
+          shape: StadiumBorder(
+            side: BorderSide(color: AppColors.ink.withValues(alpha: 0.25)),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: AppColors.ink),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: appText(13, weight: FontWeight.w600, color: AppColors.ink),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class CircleIconButton extends StatelessWidget {
+  const CircleIconButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.size = 48,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      label: label,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.cardRaised,
+        ),
+        child: Icon(icon, size: 22, color: AppColors.white),
+      ),
+    );
+  }
+}
