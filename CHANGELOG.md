@@ -1,5 +1,12 @@
 # What changed
 
+## 0.5.0
+
+- A calculator that opens from Home and from every place you enter an amount.
+- It shows the result while you type. Tap Use this amount to fill it in.
+- Quick buttons work out a percentage of your salary or of your unallocated money.
+- Split equally shares an amount between the sub-items you choose, exact to the last cent.
+
 ## 0.4.1
 
 - The Open button now opens DIVIDE after an update
