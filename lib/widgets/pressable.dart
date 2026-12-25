@@ -11,6 +11,7 @@ class Pressable extends StatefulWidget {
     this.onLongPress,
     this.label,
     this.selected,
+    this.expanded,
     this.pressedScale = 0.95,
   });
 
@@ -21,6 +22,9 @@ class Pressable extends StatefulWidget {
   /// Spoken by screen readers; needed when the child has no text.
   final String? label;
   final bool? selected;
+
+  /// Whether the part it opens is showing, when it opens one.
+  final bool? expanded;
   final double pressedScale;
 
   @override
@@ -42,6 +46,7 @@ class _PressableState extends State<Pressable> {
       button: true,
       label: widget.label,
       selected: widget.selected,
+      expanded: widget.expanded,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,

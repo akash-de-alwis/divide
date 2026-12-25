@@ -1,21 +1,28 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../data/app_store.dart';
 import '../data/month_record.dart';
+import '../data/month_report.dart';
+import '../report/report_pdf.dart';
 import '../theme/app_theme.dart';
 import '../util/chart_window.dart';
-import '../util/money.dart';
 import '../util/month.dart';
+import '../widgets/app_sheet.dart';
 import '../widgets/bar_chart.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cards.dart';
 import '../widgets/empty_card.dart';
-import '../widgets/list_row.dart';
+import '../widgets/month_stepper.dart';
 import '../widgets/period_switch.dart';
 import '../widgets/screen_header.dart';
-import 'month_sheet.dart';
+import 'report_sections.dart';
+import 'sheets.dart';
 
-/// Income of each month or year. Choosing a month also moves Home to it.
+enum _Period { week, month, year }
+
+/// The full report of the selected month, below a chart of income against
+/// spending. Choosing a month also moves Home to it.
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key, required this.onBack});
 
@@ -26,88 +33,216 @@ class ReportScreen extends StatefulWidget {
 }
 
 class _ReportScreenState extends State<ReportScreen> {
-  bool _byYear = false;
+  _Period _period = _Period.month;
 
-  Future<void> _chooseMonth() async {
-    final store = context.readStore;
-    final month = await showMonthSheet(context, store.selected);
-    if (month != null) store.select(month);
-  }
+  /// The week that was tapped and its month, which it does not outlive.
+  (Month, int)? _week;
+
+  /// True while the PDF is being made.
+  bool _preparing = false;
 
   void _selectYear(int year) {
     final store = context.readStore;
     store.select(Month(year, store.selected.month));
   }
 
+  Future<void> _share() async {
+    if (_preparing) return;
+    final store = context.readStore;
+    final report = MonthReport.of(store, store.selected);
+    setState(() => _preparing = true);
+    try {
+      final pdf = await buildReportPdf(
+        report,
+        currency: store.currency,
+        today: store.todayDay,
+      );
+      // The share screen may stay open for long, so the button works again.
+      if (mounted) setState(() => _preparing = false);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(pdf, mimeType: 'application/pdf')],
+          fileNameOverrides: ['DIVIDE ${report.month.label}.pdf'],
+        ),
+      );
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stack, library: 'divide'),
+      );
+      if (!mounted) return;
+      setState(() => _preparing = false);
+      showNote(context, 'The report could not be shared. Please try again.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = context.store;
-    final filled = [
+    final used = [
       for (final record in store.records)
-        if (record.total > 0) record,
+        if (!record.isEmpty) record,
     ]..sort((a, b) => a.month.compareTo(b.month));
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        MediaQuery.paddingOf(context).top + 4,
-        16,
-        navBarClearance(context),
-      ),
+    final report = MonthReport.of(store, store.selected);
+    return Column(
       children: [
-        ScreenHeader(
-          title: 'Report',
-          leading: CircleIconButton(
-            icon: Icons.arrow_back_rounded,
-            label: 'Back to Home',
-            onTap: widget.onBack,
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            MediaQuery.paddingOf(context).top + 4,
+            16,
+            10,
           ),
-          trailing: CircleIconButton(
-            icon: Icons.calendar_today_rounded,
-            label: 'Choose month',
-            onTap: _chooseMonth,
+          child: Column(
+            children: [
+              ScreenHeader(
+                title: 'Report',
+                leading: CircleIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  label: 'Back to Home',
+                  onTap: widget.onBack,
+                ),
+                trailing: report.record.isEmpty
+                    ? null
+                    : CircleIconButton(
+                        icon: Icons.share_outlined,
+                        label: 'Share report',
+                        onTap: _share,
+                      ),
+              ),
+              MonthStepper(month: store.selected, onChanged: store.select),
+            ],
           ),
         ),
-        const SizedBox(height: 10),
-        if (filled.isEmpty)
-          const EmptyCard(
-            icon: Icons.bar_chart_rounded,
-            title: 'Nothing to report yet',
-            text: 'Add a salary on Home and it will appear here.',
-          )
-        else ...[
-          // The switch overlaps the top edge of the chart card.
-          Stack(
-            alignment: Alignment.topCenter,
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, navBarClearance(context)),
             children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 29),
-                child: AppCard.white(
-                  padding: const EdgeInsets.fromLTRB(14, 42, 14, 20),
-                  child: _byYear
-                      ? _yearChart(store, filled)
-                      : _monthChart(store, filled),
+              if (used.isNotEmpty) ...[
+                _chartCard(store, used),
+                const SizedBox(height: 10),
+                if (_period == _Period.year) ...[
+                  YearCard(
+                    year: store.selected.year,
+                    sums: _yearOf(store, store.selected.year),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+              ],
+              AnimatedSwitcher(
+                duration: AppMotion.standard,
+                switchInCurve: AppMotion.curve,
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [...previous, ?current],
                 ),
-              ),
-              PeriodSwitch(
-                options: const [('M', 'Months'), ('Y', 'Years')],
-                index: _byYear ? 1 : 0,
-                onSelect: (i) => setState(() => _byYear = i == 1),
+                child: KeyedSubtree(
+                  key: ValueKey(store.selected),
+                  child: report.record.isEmpty
+                      ? _empty(report, anyUsed: used.isNotEmpty)
+                      : Column(
+                          spacing: 10,
+                          children: [
+                            ...reportSections(report, today: store.today),
+                            PrimaryButton(
+                              label: _preparing
+                                  ? 'Preparing the PDF…'
+                                  : 'Share as PDF',
+                              onTap: _share,
+                            ),
+                          ],
+                        ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          _byYear ? _yearSummary(store) : _monthSummary(store),
-        ],
+        ),
       ],
     );
   }
 
-  Widget _monthChart(AppStore store, List<MonthRecord> filled) {
-    final newest = filled.last.month.compareTo(store.today) > 0
-        ? filled.last.month
+  Widget _empty(MonthReport report, {required bool anyUsed}) => Column(
+    spacing: 10,
+    children: [
+      EmptyCard(
+        icon: Icons.bar_chart_rounded,
+        title: anyUsed
+            ? 'Nothing in ${report.month.label}'
+            : 'Nothing to report yet',
+        text: anyUsed
+            ? 'Add a salary, a divide or a cost for this month and its report '
+                  'appears here.'
+            : 'Add your salary and what you spend, and every month gets a '
+                  'report here.',
+        action: PrimaryButton(
+          label: 'Add salary',
+          onTap: () => showSalarySheet(context, report.month),
+        ),
+      ),
+      if (report.savedInAll != 0) SavingsCard(report: report),
+    ],
+  );
+
+  Widget _chartCard(AppStore store, List<MonthRecord> used) {
+    // The switch overlaps the top edge of the card.
+    return Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 29),
+          child: AppCard.white(
+            padding: const EdgeInsets.fromLTRB(14, 42, 14, 20),
+            child: switch (_period) {
+              _Period.week => _weekChart(store),
+              _Period.month => _monthChart(store, used),
+              _Period.year => _yearChart(store, used),
+            },
+          ),
+        ),
+        PeriodSwitch(
+          options: const [('W', 'Weeks'), ('M', 'Months'), ('Y', 'Years')],
+          index: _period.index,
+          onSelect: (i) => setState(() => _period = _Period.values[i]),
+        ),
+      ],
+    );
+  }
+
+  Widget _weekChart(AppStore store) {
+    final month = store.selected;
+    final weeks = weeksOf(store.record(month));
+    final int selected;
+    if (_week case (final chosen, final week)
+        when chosen == month && week < weeks.length) {
+      selected = week;
+    } else if (month == store.today) {
+      final now = (store.todayDay.day + 6) ~/ 7;
+      selected = weeks.first.short == 'Before' ? now : now - 1;
+    } else {
+      final first = weeks.indexWhere((w) => w.income != 0 || w.spent != 0);
+      selected = first < 0 ? 0 : first;
+    }
+    return BarChart(
+      key: ValueKey((month, 'weeks')),
+      data: [
+        for (final week in weeks)
+          ChartBar(
+            short: week.short,
+            long: week.long,
+            income: week.income,
+            spent: week.spent,
+          ),
+      ],
+      selected: selected,
+      onSelect: (i) => setState(() => _week = (month, i)),
+    );
+  }
+
+  Widget _monthChart(AppStore store, List<MonthRecord> used) {
+    final newest = used.last.month.compareTo(store.today) > 0
+        ? used.last.month
         : store.today;
     final window = chartWindow(
-      oldest: filled.first.month.ordinal,
+      oldest: used.first.month.ordinal,
       newest: newest.ordinal,
       selected: store.selected.ordinal,
       least: 6,
@@ -117,15 +252,13 @@ class _ReportScreenState extends State<ReportScreen> {
     ];
     return BarChart(
       key: ValueKey((window, 'months')),
-      totalLabel: 'Total income',
-      partLabel: 'Extra income',
       data: [
         for (final month in months)
           ChartBar(
             short: month.short,
             long: month.label,
-            total: store.record(month).total,
-            part: store.record(month).extra,
+            income: store.record(month).total,
+            spent: store.record(month).spent,
           ),
       ],
       selected: months.indexOf(store.selected),
@@ -133,25 +266,23 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  Widget _yearChart(AppStore store, List<MonthRecord> filled) {
+  Widget _yearChart(AppStore store, List<MonthRecord> used) {
     final window = chartWindow(
-      oldest: filled.first.month.year,
-      newest: filled.last.month.year,
+      oldest: used.first.month.year,
+      newest: used.last.month.year,
       selected: store.selected.year,
       least: 4,
     );
     return BarChart(
       key: ValueKey((window, 'years')),
-      totalLabel: 'Total income',
-      partLabel: 'Extra income',
       data: [
         for (var year = window.first; year <= window.last; year++)
           if (_yearOf(store, year) case final sums)
             ChartBar(
               short: '$year',
               long: 'Year $year',
-              total: sums.total,
-              part: sums.extra,
+              income: sums.total,
+              spent: sums.spent,
             ),
       ],
       selected: store.selected.year - window.first,
@@ -161,166 +292,4 @@ class _ReportScreenState extends State<ReportScreen> {
 
   static IncomeSummary _yearOf(AppStore store, int year) =>
       IncomeSummary(store.records.where((r) => r.month.year == year));
-
-  Widget _monthSummary(AppStore store) {
-    final month = store.selected;
-    final before = month + -1;
-    final earlier = store.record(before).total;
-    return _Summary(
-      title: month.label,
-      sums: IncomeSummary([store.record(month)]),
-      last: _Tile(
-        icon: Icons.compare_arrows_rounded,
-        title: 'Against ${before.short}',
-        cents: earlier == 0 ? null : store.record(month).total - earlier,
-        showPlus: true,
-      ),
-    );
-  }
-
-  Widget _yearSummary(AppStore store) {
-    final sums = _yearOf(store, store.selected.year);
-    return _Summary(
-      title: 'Year ${store.selected.year}',
-      sums: sums,
-      last: _Tile(
-        icon: Icons.functions_rounded,
-        title: 'Average month',
-        cents: sums.average,
-      ),
-    );
-  }
-}
-
-/// Two-column grid of the income in the selected period.
-class _Summary extends StatelessWidget {
-  const _Summary({required this.title, required this.sums, required this.last});
-
-  final String title;
-  final IncomeSummary sums;
-  final Widget last;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard.white(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(6, 8, 6, 14),
-            child: CardHeader(
-              title: 'Income',
-              trailing: Text(
-                title,
-                style: appText(13, color: AppColors.mutedOnLight),
-              ),
-            ),
-          ),
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: _Tile(
-                  icon: Icons.account_balance_wallet_outlined,
-                  title: 'Total',
-                  cents: sums.total,
-                ),
-              ),
-              Expanded(child: last),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: _Tile(
-                  icon: Icons.payments_outlined,
-                  title: 'Salary',
-                  cents: sums.salary,
-                  percent: percentOf(sums.salary, sums.total),
-                ),
-              ),
-              Expanded(
-                child: _Tile(
-                  icon: Icons.add_card_rounded,
-                  title: 'Extra income',
-                  cents: sums.extra,
-                  percent: percentOf(sums.extra, sums.total),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Tile extends StatelessWidget {
-  const _Tile({
-    required this.icon,
-    required this.title,
-    required this.cents,
-    this.percent,
-    this.showPlus = false,
-  });
-
-  final IconData icon;
-  final String title;
-
-  /// Null when there is nothing to compare with.
-  final int? cents;
-  final int? percent;
-  final bool showPlus;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.tile,
-        borderRadius: BorderRadius.circular(AppRadius.tile),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconCircle(
-                icon: icon,
-                size: 40,
-                background: AppColors.ink,
-                foreground: AppColors.white,
-              ),
-              if (percent case final percent?)
-                Text(
-                  '$percent%',
-                  style: appText(12.5, color: AppColors.mutedOnLight),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: appText(13, color: AppColors.mutedOnLight),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              switch (cents) {
-                final cents? => context.money(cents, showPlus: showPlus),
-                null => '–',
-              },
-              style: appText(15, weight: FontWeight.w700, color: AppColors.ink),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

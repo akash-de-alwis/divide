@@ -7,22 +7,24 @@ import '../theme/app_theme.dart';
 import '../util/money.dart';
 import 'pressable.dart';
 
-/// One column of the chart. [part] is the share of [total] drawn in black.
+/// One column of the chart.
 class ChartBar {
   const ChartBar({
     required this.short,
     required this.long,
-    required this.total,
-    required this.part,
+    required this.income,
+    required this.spent,
   });
 
   final String short;
   final String long;
-  final int total;
-  final int part;
+  final int income;
+
+  /// Below zero when more money came back than went out.
+  final int spent;
 }
 
-/// Thin rounded bars with a total (orange) and a part of it (black).
+/// Thin rounded bars with income (orange) and what was spent (black).
 /// Tapping a bar moves the detail box above it.
 class BarChart extends StatelessWidget {
   const BarChart({
@@ -30,15 +32,11 @@ class BarChart extends StatelessWidget {
     required this.data,
     required this.selected,
     required this.onSelect,
-    required this.totalLabel,
-    required this.partLabel,
   });
 
   final List<ChartBar> data;
   final int selected;
   final ValueChanged<int> onSelect;
-  final String totalLabel;
-  final String partLabel;
 
   static const _tooltipWidth = 190.0;
   static const _tooltipHeight = 78.0;
@@ -58,7 +56,9 @@ class BarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final max = _axisMax(data.fold(0, (m, bar) => math.max(m, bar.total)));
+    final max = _axisMax(
+      data.fold(0, (m, bar) => math.max(m, math.max(bar.income, bar.spent))),
+    );
     return MediaQuery.withNoTextScaling(
       child: Column(
         children: [
@@ -108,10 +108,9 @@ class BarChart extends StatelessWidget {
                                   max: max,
                                   grow: grow,
                                   semanticLabel:
-                                      '${period.long}, $totalLabel '
-                                      '${context.money(period.total)}, '
-                                      '$partLabel '
-                                      '${context.money(period.part)}',
+                                      '${period.long}, income '
+                                      '${context.money(period.income)}, '
+                                      'spent ${context.money(period.spent)}',
                                   selected: i == selected,
                                   onTap: () => onSelect(i),
                                 ),
@@ -135,12 +134,12 @@ class BarChart extends StatelessWidget {
             },
           ),
           const SizedBox(height: 14),
-          Row(
+          const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _Legend(color: AppColors.accent, label: totalLabel),
-              const SizedBox(width: 24),
-              _Legend(color: AppColors.ink, label: partLabel),
+              _Legend(color: AppColors.accent, label: 'Income'),
+              SizedBox(width: 24),
+              _Legend(color: AppColors.ink, label: 'Spent'),
             ],
           ),
         ],
@@ -167,7 +166,7 @@ class _BarColumn extends StatelessWidget {
   final VoidCallback onTap;
 
   Widget _bar(int cents, Color color) => FractionallySizedBox(
-    heightFactor: cents / max * grow,
+    heightFactor: math.max(0, cents) / max * grow,
     alignment: Alignment.bottomCenter,
     child: Container(
       key: ValueKey((period.short, color)),
@@ -181,10 +180,12 @@ class _BarColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bars = [
-      _bar(period.total, AppColors.accent),
-      _bar(period.part, AppColors.ink),
-    ];
+    final income = _bar(period.income, AppColors.accent);
+    final spent = _bar(period.spent, AppColors.ink);
+    // The shorter bar goes in front, so neither can hide the other.
+    final bars = period.spent > period.income
+        ? [spent, income]
+        : [income, spent];
     return Pressable(
       onTap: onTap,
       selected: selected,
@@ -266,8 +267,8 @@ class _Tooltip extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: appText(11.5, color: AppColors.mutedOnLight),
           ),
-          _line(AppColors.accent, context.money(period.total)),
-          _line(AppColors.ink, context.money(period.part)),
+          _line(AppColors.accent, context.money(period.income)),
+          _line(AppColors.ink, context.money(period.spent)),
         ],
       ),
     );

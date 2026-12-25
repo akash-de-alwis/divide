@@ -19,6 +19,10 @@ class MonthRecord {
 
   final Month month;
 
+  /// Whether nothing at all was added or planned.
+  bool get isEmpty =>
+      salary == null && incomes.isEmpty && entries.isEmpty && divides.isEmpty;
+
   /// Whole cents, or null when the salary has not been added.
   final int? salary;
   final DateTime? salaryAddedAt;
@@ -67,13 +71,20 @@ class IncomeSummary {
   IncomeSummary(Iterable<MonthRecord> records)
     : salary = records.fold(0, (sum, r) => sum + (r.salary ?? 0)),
       extra = records.fold(0, (sum, r) => sum + r.extra),
+      spent = records.fold(0, (sum, r) => sum + r.spent),
+      saved = records.fold(0, (sum, r) => sum + r.saved),
       monthsWithIncome = records.where((r) => r.total > 0).length;
 
   final int salary;
   final int extra;
+  final int spent;
+  final int saved;
   final int monthsWithIncome;
 
   int get total => salary + extra;
+
+  /// Income that was neither spent nor saved.
+  int get remaining => total - spent - saved;
 
   /// Average of the months that have income, rounded to the nearest cent.
   int get average => monthsWithIncome == 0

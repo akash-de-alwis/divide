@@ -115,7 +115,9 @@ void main() {
       Navigator.of(tester.element(find.text('Save salary'))).pop();
       await tester.pumpAndSettle();
       await tapLabel(tester, 'Report');
-      await tapLabel(tester, 'Years');
+      for (final period in ['Weeks', 'Months', 'Years']) {
+        await tapLabel(tester, period);
+      }
 
       await tapLabel(tester, 'Divides');
       await tapLabel(tester, 'New divide');
@@ -178,6 +180,27 @@ void main() {
       }
       await tester.pumpAndSettle();
       await visitTabs();
+      // The report with everything in it, and every divide opened.
+      await store.saveSalary(const Month(2026, 8), 1);
+      store.select(const Month(2026, 9));
+      await tapLabel(tester, 'Report');
+      await tapLabel(tester, 'Weeks');
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Planned and spent')),
+      );
+      await tester.pumpAndSettle();
+      final arrows = find.byIcon(Icons.expand_more_rounded);
+      expect(arrows, findsNWidgets(4));
+      for (var i = 0; i < 4; i++) {
+        await Scrollable.ensureVisible(
+          tester.element(arrows.at(i)),
+          alignment: 0.4,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(arrows.at(i));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Without a sub-item'), findsNothing);
       await tapLabel(tester, 'Add');
       await tester.ensureVisible(find.text('No divide').last);
       await tester.pumpAndSettle();
@@ -637,26 +660,103 @@ void main() {
     usePhone(tester, const Size(412, 915), 1);
     final store = await openStore();
     await store.saveSalary(november, 300000);
-    await store.saveSalary(december, 300000);
-    await store.addIncome(december, 100000, '');
+    await store.saveSalary(december, 400000);
+    Future<void> spend(Month month, int cents) => store.addEntry(
+      EntryDetails(month: month, day: DateTime(2026, 12, 9), cents: cents),
+    );
+    await spend(december, 100000);
+    // More than came in, so the income must stay visible in front.
+    await spend(november, 400000);
     await startApp(tester, store: store);
     await tapLabel(tester, 'Report');
-    Rect bar(String month, Color color) =>
-        tester.getRect(find.byKey(ValueKey((month, color))));
-    final total = bar('Dec', AppColors.accent);
-    final extra = bar('Dec', AppColors.ink);
-    expect(extra.bottom, closeTo(total.bottom, 0.01));
-    expect(bar('Nov', AppColors.accent).bottom, closeTo(total.bottom, 0.01));
-    expect(extra.height / total.height, closeTo(0.25, 0.001));
-    expect(money('+Rs 1,000.00').hitTestable(), findsOneWidget);
+    Rect bar(String name, Color color) =>
+        tester.getRect(find.byKey(ValueKey((name, color))));
+    final income = bar('Dec', AppColors.accent);
+    final spent = bar('Dec', AppColors.ink);
+    expect(spent.bottom, closeTo(income.bottom, 0.01));
+    expect(bar('Nov', AppColors.accent).bottom, closeTo(income.bottom, 0.01));
+    expect(spent.height / income.height, closeTo(0.25, 0.001));
+    final order = [
+      for (final widget in tester.widgetList(
+        find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<(String, Color)> &&
+              (w.key! as ValueKey<(String, Color)>).value.$1 == 'Nov',
+        ),
+      ))
+        (widget.key! as ValueKey<(String, Color)>).value.$2,
+    ];
+    expect(order, [AppColors.ink, AppColors.accent]);
+
+    // Weeks of December: the salary was added on the 25th.
+    await tapLabel(tester, 'Weeks');
+    expect(find.text('22–28 December'), findsOneWidget);
+    await tapText(tester, '8–14');
+    expect(find.text('8–14 December'), findsOneWidget);
+    await tapLabel(tester, 'Years');
+    expect(find.text('Year 2026'), findsOneWidget);
+    expect(find.text('Average income'), findsOneWidget);
 
     // Tapping a bar also moves Home to that month.
+    await tapLabel(tester, 'Months');
     await tester.tap(find.text('Nov'));
     await tester.pumpAndSettle();
     await tapLabel(tester, 'Home');
     expect(store.selected, november);
     expect(find.text('November 2026').hitTestable(), findsOneWidget);
     expect(money('+Rs 3,000.00').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('a divide in the report opens to its sub-items and entries', (
+    tester,
+  ) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.saveSalary(december, 100000);
+    await store.addDivide(december, food);
+    final id = store.record(december).divides.single.id;
+    await store.addSubItem(id, 'Rice', 10000);
+    final rice = store.record(december).divides.single.items.single.id;
+    for (final (cents, item) in [(12000, rice), (500, null)]) {
+      await store.addEntry(
+        EntryDetails(
+          month: december,
+          day: testDay,
+          cents: cents,
+          divide: id,
+          item: item,
+        ),
+      );
+    }
+    await startApp(tester, store: store);
+    await tapLabel(tester, 'Report');
+    Future<void> show(Finder finder) async {
+      await Scrollable.ensureVisible(tester.element(finder), alignment: 0.3);
+      await tester.pumpAndSettle();
+    }
+
+    await show(find.text('How it was divided'));
+    await tapText(tester, 'Unallocated');
+    expect(find.text('70%'), findsNWidgets(3));
+
+    await show(find.text('Planned and spent'));
+    expect(find.text('Rice'), findsNothing);
+    await tapText(tester, 'Food');
+    await show(find.text('Rice'));
+    expect(money('Rs 120.00 of Rs 100.00'), findsOneWidget);
+    expect(find.text('Without a sub-item'), findsOneWidget);
+    expect(money('−Rs 120.00'), findsWidgets);
+    expect(find.text('Food • Rice'), findsWidgets);
+    await show(find.text('Planned and spent'));
+    await tester.tap(find.byIcon(Icons.expand_more_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Rice'), findsNothing);
+
+    // An empty month says so and offers the salary.
+    store.select(const Month(2026, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing in October 2026'), findsOneWidget);
+    expect(find.bySemanticsLabel('Share report'), findsNothing);
   });
 
   testWidgets('a cost needs one tap on Home, the amount and save', (

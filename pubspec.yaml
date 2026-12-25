@@ -12,6 +12,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  pdf: ^3.14.0
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -29,3 +31,5 @@ flutter:
   assets:
     # Shipped with the app because the font's licence asks for it.
     - assets/fonts/OFL.txt
+    # The same font in two fixed weights, because a PDF cannot use the one above.
+    - assets/fonts/pdf/
