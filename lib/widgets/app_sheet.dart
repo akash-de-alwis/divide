@@ -63,7 +63,11 @@ class AppSheet extends StatelessWidget {
 }
 
 /// Says plainly that this version does not save anything yet.
-void showPreviewNote(BuildContext context) {
+void showPreviewNote(BuildContext context) =>
+    showNote(context, 'Preview with sample data. Nothing is saved yet.');
+
+/// Shows a short message above the navigation bar.
+void showNote(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -72,10 +76,7 @@ void showPreviewNote(BuildContext context) {
         backgroundColor: AppColors.cardRaised,
         margin: EdgeInsets.fromLTRB(20, 0, 20, navBarClearance(context)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        content: Text(
-          'Preview with sample data. Nothing is saved yet.',
-          style: appText(14, color: AppColors.white),
-        ),
+        content: Text(message, style: appText(14, color: AppColors.white)),
       ),
     );
 }

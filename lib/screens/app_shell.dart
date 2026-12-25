@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import '../update/app_updater.dart';
+import '../update/update_sheet.dart';
 import '../widgets/nav_bar.dart';
 import 'add_screen.dart';
 import 'app_tab.dart';
@@ -11,7 +13,9 @@ import 'settings_screen.dart';
 
 /// Holds the five tabs and the floating navigation bar.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({super.key, required this.updater});
+
+  final AppUpdater updater;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -23,6 +27,39 @@ class _AppShellState extends State<AppShell> {
   /// Tabs are built on first visit, so their entrance animation is seen,
   /// and then kept so they remember their scroll position.
   final _visited = {AppTab.home};
+
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.updater.cleanUp();
+    // Android usually keeps the app in memory, so opening it again counts too.
+    _lifecycle = AppLifecycleListener(onResume: _dailyUpdateCheck);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _dailyUpdateCheck());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  bool _checkingForUpdate = false;
+
+  Future<void> _dailyUpdateCheck() async {
+    // Never interrupt an open sheet.
+    if (_checkingForUpdate || !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return;
+    }
+    _checkingForUpdate = true;
+    final update = await widget.updater.checkOncePerDay();
+    _checkingForUpdate = false;
+    if (update == null || !mounted) return;
+    if (!showUpdateSheet(context, widget.updater, update)) {
+      await widget.updater.forgetLastCheck();
+    }
+  }
 
   void _open(AppTab tab) => setState(() {
     _tab = tab;
@@ -36,7 +73,7 @@ class _AppShellState extends State<AppShell> {
     AppTab.report => ReportScreen(onBack: _goHome),
     AppTab.add => AddScreen(onBack: _goHome),
     AppTab.divides => DividesScreen(onBack: _goHome),
-    AppTab.settings => SettingsScreen(onBack: _goHome),
+    AppTab.settings => SettingsScreen(onBack: _goHome, updater: widget.updater),
   };
 
   @override

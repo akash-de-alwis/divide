@@ -2,16 +2,21 @@
 
 An Android app that tracks how a monthly salary is divided and spent.
 
-Version 0.1.0 is a design preview. It shows sample data and does not save anything yet.
+The current version is a design preview. It shows sample data and does not save anything yet.
 
 ## Install
 
-Download the `.apk` file from the [latest release](https://github.com/akash-de-alwis/divide/releases/latest) on an Android phone (Android 7 or newer) and open it.
+Download the `.apk` file from the [latest release](https://github.com/akash-de-alwis/divide/releases/latest) on an Android phone (Android 7 or newer) and open it. After that, the app offers new versions itself.
 
 ## Publish a new version
 
-1. Change `version` in `pubspec.yaml` and `lib/app_version.dart`. The build number is major × 10000 + minor × 100 + patch, so 0.2.0 is `0.2.0+200`.
-2. Commit, then push a matching tag such as `v0.2.0`. GitHub Actions tests, builds, signs and publishes the APK.
+Commit all other work on `main`, then run:
+
+```
+dart run tool/release.dart 0.3.0 "First change" "Second change"
+```
+
+GitHub Actions tests, builds, signs and publishes the APK. Past changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Font
 

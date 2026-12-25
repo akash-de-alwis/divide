@@ -63,12 +63,24 @@ class ActionPill extends StatelessWidget {
 
 /// Full-width orange button for the main action of a sheet.
 class PrimaryButton extends StatelessWidget {
-  const PrimaryButton({super.key, required this.label, required this.onTap});
+  const PrimaryButton({super.key, required this.label, required this.onTap})
+    : _color = AppColors.accent,
+      _textColor = AppColors.white;
+
+  /// Light grey version for the less important choice.
+  const PrimaryButton.quiet({
+    super.key,
+    required this.label,
+    required this.onTap,
+  }) : _color = AppColors.tile,
+       _textColor = AppColors.ink;
 
   final String label;
 
   /// Null shows the button as unavailable.
   final VoidCallback? onTap;
+  final Color _color;
+  final Color _textColor;
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +92,7 @@ class PrimaryButton extends StatelessWidget {
         height: 56,
         alignment: Alignment.center,
         decoration: ShapeDecoration(
-          color: onTap == null ? AppColors.iconCircle : AppColors.accent,
+          color: onTap == null ? AppColors.iconCircle : _color,
           shape: const StadiumBorder(),
         ),
         child: Text(
@@ -88,7 +100,7 @@ class PrimaryButton extends StatelessWidget {
           style: appText(
             16,
             weight: FontWeight.w600,
-            color: onTap == null ? AppColors.mutedOnLight : AppColors.white,
+            color: onTap == null ? AppColors.mutedOnLight : _textColor,
           ),
         ),
       ),

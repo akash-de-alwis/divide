@@ -3,16 +3,10 @@ import 'dart:io';
 import 'package:divide/app_version.dart';
 import 'package:divide/main.dart';
 import 'package:divide/theme/app_theme.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> loadFont() async {
-  final bytes = File('assets/fonts/PlusJakartaSans.ttf').readAsBytesSync();
-  final loader = FontLoader('PlusJakartaSans')
-    ..addFont(Future.value(ByteData.sublistView(bytes)));
-  await loader.load();
-}
+import 'helpers.dart';
 
 Future<void> openTab(WidgetTester tester, String label) async {
   await tester.tap(find.bySemanticsLabel(label).last);
@@ -43,7 +37,7 @@ void main() {
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
 
-      await tester.pumpWidget(const DivideApp());
+      await tester.pumpWidget(DivideApp(updater: FakeUpdater()));
       await tester.pumpAndSettle();
       for (final tab in ['Report', 'Add', 'Divides', 'Settings', 'Home']) {
         await openTab(tester, tab);
@@ -55,7 +49,7 @@ void main() {
   }
 
   testWidgets('typing on the keypad shows the amount', (tester) async {
-    await tester.pumpWidget(const DivideApp());
+    await tester.pumpWidget(DivideApp(updater: FakeUpdater()));
     await tester.pumpAndSettle();
     await openTab(tester, 'Add');
     for (final key in ['1', '2', '5', '0']) {
@@ -69,7 +63,7 @@ void main() {
   testWidgets('chart bars stand on the same line, sized by amount', (
     tester,
   ) async {
-    await tester.pumpWidget(const DivideApp());
+    await tester.pumpWidget(DivideApp(updater: FakeUpdater()));
     await tester.pumpAndSettle();
     await openTab(tester, 'Report');
     Rect bar(String month, Color color) =>
@@ -82,7 +76,7 @@ void main() {
   });
 
   testWidgets('the phone back button returns to Home', (tester) async {
-    await tester.pumpWidget(const DivideApp());
+    await tester.pumpWidget(DivideApp(updater: FakeUpdater()));
     await tester.pumpAndSettle();
     await openTab(tester, 'Settings');
     expect(find.text('Left to spend').hitTestable(), findsNothing);

@@ -28,6 +28,19 @@ Personal Android app that tracks how the owner's monthly salary is divided and s
 - Every release must be signed with the same existing key. Never regenerate or overwrite it; otherwise updates will not install over the existing app.
 - Check that each package is still maintained before adding it.
 
+## Releasing a new version
+
+1. Commit all other work on `main`.
+2. Run one command. The owner reads the changes inside the app, so write them in simple language:
+
+   `dart run tool/release.dart 0.3.0 "First change" "Second change"`
+
+It updates the version, build number (major x 10000 + minor x 100 + patch) and `CHANGELOG.md`, runs the checks, pushes the tag, and waits until GitHub Actions has built, signed and published the APK. Add `--trailer="..."` for a last line in the commit message. Never publish a release by hand.
+
+The installed app reads the latest GitHub Release, so a release reaches the owner's phone the next time the app checks (once a day, or Settings > Check for updates). The repository must stay public for this to work. Keep the `.apk` in the release and the lines under each version in `CHANGELOG.md` simple `- ` bullets.
+
+In-app updating lives in `lib/update/` and `UpdateInstaller.kt`. Test it on the emulator before changing it: a broken updater cannot repair itself.
+
 ## UI reference
 
 `design/reference.png` is the visual style to follow. It shows a payments app, so take its look, not its features (no sending money, contacts or bills). What it shows:
