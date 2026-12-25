@@ -80,6 +80,11 @@ class _SalaryFormState extends State<SalaryForm> {
     if (!_typed) _entry = _savedEntry();
   });
 
+  void _type(AmountEntry entry) => setState(() {
+    _entry = entry;
+    _typed = true;
+  });
+
   @override
   Widget build(BuildContext context) {
     final saved = context.store.record(_month).salary;
@@ -96,7 +101,7 @@ class _SalaryFormState extends State<SalaryForm> {
       children: [
         MonthStepper(month: _month, onLight: true, onChanged: _setMonth),
         const SizedBox(height: 6),
-        AmountPreview(entry: _entry),
+        AmountPreview(entry: _entry, month: _month, onChanged: _type),
         Text(
           hint,
           textAlign: TextAlign.center,
@@ -106,10 +111,7 @@ class _SalaryFormState extends State<SalaryForm> {
         AmountKeypad(
           entry: _entry,
           keyHeight: widget.keyHeight,
-          onChanged: (entry) => setState(() {
-            _entry = entry;
-            _typed = true;
-          }),
+          onChanged: _type,
         ),
         const SizedBox(height: 8),
         SaveButton(
@@ -158,6 +160,11 @@ class _IncomeFormState extends State<_IncomeForm> {
     super.dispose();
   }
 
+  void _type(AmountEntry entry) {
+    FocusScope.of(context).unfocus();
+    setState(() => _entry = entry);
+  }
+
   Future<void> _save() async {
     await context.readStore.updateIncome(
       widget.income.id,
@@ -177,7 +184,11 @@ class _IncomeFormState extends State<_IncomeForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AmountPreview(entry: _entry),
+        AmountPreview(
+          entry: _entry,
+          month: Month.fromId(widget.income.month),
+          onChanged: _type,
+        ),
         const SizedBox(height: 10),
         AppTextField(
           controller: _note,
@@ -185,14 +196,7 @@ class _IncomeFormState extends State<_IncomeForm> {
           maxLength: noteLength,
         ),
         const SizedBox(height: 12),
-        AmountKeypad(
-          entry: _entry,
-          keyHeight: 52,
-          onChanged: (entry) {
-            FocusScope.of(context).unfocus();
-            setState(() => _entry = entry);
-          },
-        ),
+        AmountKeypad(entry: _entry, keyHeight: 52, onChanged: _type),
         const SizedBox(height: 8),
         SaveButton(
           label: 'Save changes',

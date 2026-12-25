@@ -9,6 +9,7 @@ import '../widgets/keypad.dart';
 import '../widgets/month_stepper.dart';
 import '../widgets/pressable.dart';
 import '../widgets/screen_header.dart';
+import 'calculator_screen.dart';
 import 'sheets.dart';
 
 /// Adds extra income to the selected month.
@@ -28,6 +29,15 @@ class _AddScreenState extends State<AddScreen> {
   Future<void> _editNote() async {
     final note = await showNoteSheet(context, _note);
     if (note != null && mounted) setState(() => _note = note);
+  }
+
+  Future<void> _calculate() async {
+    final amount = await calculateAmount(
+      context,
+      month: context.readStore.selected,
+      entry: _entry,
+    );
+    if (amount != null && mounted) setState(() => _entry = amount);
   }
 
   Future<void> _save() async {
@@ -69,6 +79,11 @@ class _AddScreenState extends State<AddScreen> {
                     icon: Icons.arrow_back_rounded,
                     label: 'Back to Home',
                     onTap: widget.onBack,
+                  ),
+                  trailing: CircleIconButton(
+                    icon: Icons.calculate_outlined,
+                    label: 'Calculator',
+                    onTap: _calculate,
                   ),
                 ),
               ),

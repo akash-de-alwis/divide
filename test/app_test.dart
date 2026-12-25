@@ -129,6 +129,25 @@ void main() {
           .pop();
       await tester.pumpAndSettle();
       await tapLabel(tester, 'Back');
+      await tapLabel(tester, 'Home');
+      await tapLabel(tester, 'Calculator');
+      await typeAmount(tester, '999999999×9999+999999999');
+      await tapText(tester, '% of salary');
+      await tester.longPress(find.bySemanticsLabel('Delete last digit'));
+      await typeAmount(tester, '999999999');
+      await tapText(tester, 'Split equally');
+      await tapText(tester, 'Clear');
+      await tapText(tester, 'Select all');
+      await tester.ensureVisible(find.text('Split between 2 sub-items'));
+      await tapText(tester, 'Split between 2 sub-items');
+      await tapLabel(tester, 'Back');
+      await tapText(tester, 'Edit salary');
+      await tapLabel(tester, 'Calculator');
+      expect(find.text('Use this amount').hitTestable(), findsOneWidget);
+      await tapLabel(tester, 'Back');
+      Navigator.of(tester.element(find.text('Save salary'))).pop();
+      await tester.pumpAndSettle();
+      await tapLabel(tester, 'Divides');
       // The empty month offers the copy.
       await store.addDivide(const Month(2026, 11), food);
       store.select(december);
@@ -364,6 +383,146 @@ void main() {
     await tapText(tester, 'Tap again to remove');
     expect(store.record(december).divides, isEmpty);
     expect(find.text('Divide your income').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('the calculator opens on its own from Home', (tester) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await startApp(tester, store: store);
+    String shown() => tester
+        .widget<Text>(find.byKey(const ValueKey('result')))
+        .textSpan!
+        .toPlainText()
+        .replaceAll('\u00A0', ' ');
+    await tapLabel(tester, 'Calculator');
+    expect(find.text('Use this amount'), findsNothing);
+    await typeAmount(tester, '2+3×4');
+    expect(shown(), 'Rs 14.00');
+    await typeAmount(tester, '÷0');
+    expect(find.text('Nothing can be divided by 0'), findsOneWidget);
+    await tester.longPress(find.bySemanticsLabel('Delete last digit'));
+    await tester.pumpAndSettle();
+    expect(shown(), 'Rs 0.00');
+
+    await tapText(tester, '% of salary');
+    expect(find.text('December has no salary yet'), findsOneWidget);
+    await store.saveSalary(december, 10000000);
+    await store.addDivide(december, food);
+    await tester.pumpAndSettle();
+    await tapText(tester, '% of salary');
+    expect(find.text('Type the percentage first, such as 10'), findsOneWidget);
+    await typeAmount(tester, '10');
+    await tapText(tester, '% of salary');
+    expect(find.text('10% of 100,000'), findsOneWidget);
+    expect(shown(), 'Rs 10,000.00');
+    await tester.longPress(find.bySemanticsLabel('Delete last digit'));
+    await typeAmount(tester, '50');
+    await tapText(tester, '% of unallocated');
+    expect(shown(), 'Rs 49,850.00');
+
+    await tapText(tester, 'Split equally');
+    expect(
+      find.text('There are no sub-items to split between yet'),
+      findsOneWidget,
+    );
+    await tapLabel(tester, 'Back');
+    expect(find.text('Total income').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('amount fields use the result of the calculator', (tester) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await startApp(tester);
+    await tapText(tester, 'Add salary');
+    await typeAmount(tester, '1000');
+    await tapLabel(tester, 'Calculator');
+    await typeAmount(tester, '÷3');
+    await tapText(tester, 'Use this amount');
+    expect(money('Rs 333.33'), findsOneWidget);
+    // Closing the calculator changes nothing.
+    await tapLabel(tester, 'Calculator');
+    await typeAmount(tester, '×2');
+    await tapLabel(tester, 'Back');
+    await tapText(tester, 'Save salary');
+    expect(store.record(december).salary, 33333);
+
+    await tapLabel(tester, 'Add');
+    await tapLabel(tester, 'Calculator');
+    await typeAmount(tester, '5-9'.replaceAll('-', '−'));
+    expect(find.text('Only an amount above 0 can be used'), findsOneWidget);
+    await tapText(tester, 'Use this amount');
+    expect(find.text('Use this amount'), findsOneWidget);
+    await typeAmount(tester, '+10');
+    await tapText(tester, 'Use this amount');
+    await tapText(tester, 'Add extra income');
+    expect(store.record(december).extra, 600);
+
+    await tapLabel(tester, 'Divides');
+    await tapText(tester, 'Create a divide');
+    await tapText(tester, 'Percentage');
+    await tapLabel(tester, 'Calculator');
+    expect(find.text('% of salary'), findsNothing);
+    await typeAmount(tester, '101');
+    expect(find.text('A percentage can be 100% at most'), findsOneWidget);
+    await typeAmount(tester, '÷8');
+    await tapText(tester, 'Use this percentage');
+    expect(find.text('12.63%'), findsOneWidget);
+  });
+
+  testWidgets('an amount is split equally between ticked sub-items', (
+    tester,
+  ) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.saveSalary(december, 10000000);
+    await store.addDivide(december, food);
+    await store.addDivide(december, savings);
+    final [first, second] = store.record(december).divides;
+    for (final name in ['Rice', 'Fruit', 'Tea']) {
+      await store.addSubItem(first.id, name, 500);
+    }
+    await store.addSubItem(second.id, 'Bank', 500);
+    List<int> amounts() => [
+      for (final divide in store.record(december).divides)
+        for (final item in divide.items) item.cents,
+    ];
+    await startApp(tester, store: store);
+    await tapLabel(tester, 'Calculator');
+    await tapText(tester, 'Split equally');
+    expect(find.text('Type the amount to split first'), findsOneWidget);
+    await typeAmount(tester, '100');
+    await tapText(tester, 'Split equally');
+    expect(find.text('Choose sub-items first'), findsOneWidget);
+    // The last in the list gets the extra cent, not the last ticked.
+    await tapText(tester, 'Bank');
+    await tapText(tester, 'Rice');
+    await tapText(tester, 'Tea');
+    expect(money('Rs 33.33'), findsNWidgets(2));
+    expect(money('Rs 33.34'), findsOneWidget);
+    await tapText(tester, 'Split between 3 sub-items');
+    expect(amounts(), [3333, 500, 3333, 3334]);
+    expect(money('Rs 100.00 split between 3 sub-items'), findsOneWidget);
+    await tapLabel(tester, 'Back');
+
+    // From a sub-item, only its own divide is offered, and the open sheet
+    // shows the new amount.
+    await tapLabel(tester, 'Divides');
+    await tapText(tester, 'Food');
+    await tapText(tester, 'Fruit');
+    await tapLabel(tester, 'Calculator');
+    await typeAmount(tester, '400');
+    await tapText(tester, 'Split equally');
+    expect(find.text('Bank'), findsNothing);
+    expect(
+      money('The sub-items would be Rs 100.00 more than Food has.'),
+      findsOneWidget,
+    );
+    await tapText(tester, 'Split between 3 sub-items');
+    expect(amounts(), [13333, 13333, 13334, 3334]);
+    await tapLabel(tester, 'Back');
+    expect(money('Rs 133.33').hitTestable(), findsWidgets);
+    expect(money('Rs 100.00 more than Food has'), findsOneWidget);
+    await tapText(tester, 'Save changes');
+    expect(amounts(), [13333, 13333, 13334, 3334]);
   });
 
   testWidgets('divides are copied in one tap and dragged into order', (

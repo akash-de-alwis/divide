@@ -14,6 +14,8 @@ class KeypadKey extends StatelessWidget {
     this.icon,
     this.label,
     this.height = 56,
+    this.color = AppColors.tile,
+    this.textColor = AppColors.ink,
   }) : assert(text != null || icon != null);
 
   final VoidCallback onTap;
@@ -22,6 +24,8 @@ class KeypadKey extends StatelessWidget {
   final IconData? icon;
   final String? label;
   final double height;
+  final Color color;
+  final Color textColor;
 
   @override
   Widget build(BuildContext context) {
@@ -34,18 +38,18 @@ class KeypadKey extends StatelessWidget {
         height: height,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: AppColors.tile,
+          color: color,
           borderRadius: BorderRadius.circular(26),
         ),
         child: icon != null
-            ? Icon(icon, size: 22, color: AppColors.ink)
-            : Text(
-                text!,
-                textScaler: TextScaler.noScaling,
-                style: appText(
-                  23,
-                  weight: FontWeight.w500,
-                  color: AppColors.ink,
+            ? Icon(icon, size: 22, color: textColor)
+            : ExcludeSemantics(
+                // The label is spoken instead, not as well.
+                excluding: label != null,
+                child: Text(
+                  text!,
+                  textScaler: TextScaler.noScaling,
+                  style: appText(23, weight: FontWeight.w500, color: textColor),
                 ),
               ),
       ),

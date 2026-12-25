@@ -13,7 +13,7 @@ String _prefix(String symbol) =>
   final abs = cents.abs();
   final sign = cents < 0 ? '−' : '';
   return (
-    whole: '$sign${_prefix(symbol)}${_group('${abs ~/ 100}')}',
+    whole: '$sign${_prefix(symbol)}${groupDigits('${abs ~/ 100}')}',
     cents: '.${(abs % 100).toString().padLeft(2, '0')}',
   );
 }
@@ -51,7 +51,8 @@ String formatPercent(int percent) {
   return '${percent ~/ 100}${digits.isEmpty ? '' : '.$digits'}%';
 }
 
-String _group(String digits) {
+/// Puts a comma after every three digits of a whole number.
+String groupDigits(String digits) {
   final out = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
     if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
@@ -79,6 +80,9 @@ class AmountEntry {
 
   static const maxWholeDigits = 9;
 
+  /// The largest amount that can be typed.
+  static const maxCents = 99999999999;
+
   final String text;
 
   int get cents {
@@ -90,7 +94,7 @@ class AmountEntry {
 
   String display(String symbol) {
     final parts = text.split('.');
-    final whole = _group(parts[0].isEmpty ? '0' : parts[0]);
+    final whole = groupDigits(parts[0].isEmpty ? '0' : parts[0]);
     return '${_prefix(symbol)}$whole${parts.length > 1 ? '.${parts[1]}' : ''}';
   }
 

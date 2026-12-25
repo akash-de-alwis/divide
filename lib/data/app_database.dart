@@ -250,6 +250,17 @@ class AppDatabase extends _$AppDatabase {
         SubItemsCompanion(name: Value(name), cents: Value(cents)),
       );
 
+  /// Saves new amounts for several sub-items together, given by their ids.
+  Future<void> setSubItemAmounts(Map<int, int> cents) => batch((batch) {
+    for (final MapEntry(key: id, value: amount) in cents.entries) {
+      batch.update(
+        subItems,
+        SubItemsCompanion(cents: Value(amount)),
+        where: (row) => row.id.equals(id),
+      );
+    }
+  });
+
   Future<void> deleteSubItem(int id) =>
       (delete(subItems)..where((row) => row.id.equals(id))).go();
 

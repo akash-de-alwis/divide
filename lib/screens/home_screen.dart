@@ -13,6 +13,7 @@ import '../widgets/month_stepper.dart';
 import '../widgets/pressable.dart';
 import '../widgets/warning_box.dart';
 import 'app_tab.dart';
+import 'calculator_screen.dart';
 import 'month_sheet.dart';
 import 'sheets.dart';
 
@@ -171,6 +172,12 @@ class _Greeting extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
+        CircleIconButton(
+          icon: Icons.calculate_outlined,
+          label: 'Calculator',
+          onTap: () => openCalculator(context, context.readStore.selected),
+        ),
+        const SizedBox(width: 8),
         CircleIconButton(
           icon: Icons.calendar_today_rounded,
           label: 'Choose month',

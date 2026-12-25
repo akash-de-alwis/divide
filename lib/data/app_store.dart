@@ -204,6 +204,10 @@ class AppStore extends ChangeNotifier {
   Future<void> updateSubItem(int id, String name, int cents) =>
       _change((db) => db.updateSubItem(id, name.trim(), cents));
 
+  /// Changes the amounts of several sub-items together, given by their ids.
+  Future<void> setSubItemAmounts(Map<int, int> cents) =>
+      _change((db) => db.setSubItemAmounts(cents));
+
   Future<void> deleteSubItem(int id) => _change((db) => db.deleteSubItem(id));
 }
 

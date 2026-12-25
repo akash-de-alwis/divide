@@ -171,7 +171,13 @@ class _DivideFormState extends State<_DivideForm> {
           onSelect: (i) => setState(() => _isPercent = i == 1),
         ),
         const SizedBox(height: 6),
-        AmountPreview(entry: _entry, isPercent: _isPercent),
+        AmountPreview(
+          entry: _entry,
+          isPercent: _isPercent,
+          month: widget.month,
+          divide: widget.divide?.id,
+          onChanged: _type,
+        ),
         _Hint(hint, warn: tooMuch),
         const SizedBox(height: 10),
         AmountKeypad(entry: _entry, keyHeight: 48, onChanged: _type),
@@ -392,6 +398,8 @@ class _SubItemForm extends StatefulWidget {
   const _SubItemForm({required this.divide, required this.item});
 
   final DivideRecord divide;
+
+  /// Null for a new sub-item.
   final SubItem? item;
 
   @override
@@ -401,6 +409,31 @@ class _SubItemForm extends StatefulWidget {
 class _SubItemFormState extends State<_SubItemForm> {
   late final _name = TextEditingController(text: widget.item?.name);
   late var _entry = AmountEntry.fromCents(widget.item?.cents ?? 0);
+
+  /// As saved now, because the calculator can change every sub-item while
+  /// this sheet is open.
+  late DivideRecord _divide = widget.divide;
+  late SubItem? _item = widget.item;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final divide = context.store.findDivide(widget.divide.id)?.$2;
+    if (divide == null) return;
+    _divide = divide;
+    for (final item in divide.items) {
+      if (item.id != _item?.id) continue;
+      if (item.cents != _item!.cents) {
+        _entry = AmountEntry.fromCents(item.cents);
+      }
+      _item = item;
+    }
+  }
+
+  void _type(AmountEntry entry) {
+    FocusScope.of(context).unfocus();
+    setState(() => _entry = entry);
+  }
 
   @override
   void dispose() {
@@ -425,8 +458,8 @@ class _SubItemFormState extends State<_SubItemForm> {
 
   @override
   Widget build(BuildContext context) {
-    final divide = widget.divide;
-    final left = divide.left + (widget.item?.cents ?? 0) - _entry.cents;
+    final divide = _divide;
+    final left = divide.left + (_item?.cents ?? 0) - _entry.cents;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -436,7 +469,12 @@ class _SubItemFormState extends State<_SubItemForm> {
           maxLength: divideNameLength,
         ),
         const SizedBox(height: 8),
-        AmountPreview(entry: _entry),
+        AmountPreview(
+          entry: _entry,
+          month: Month.fromId(divide.saved.month),
+          divide: divide.id,
+          onChanged: _type,
+        ),
         if (divide.cents == 0)
           const _Hint(
             'The divide gets its amount when the month has income',
@@ -450,14 +488,7 @@ class _SubItemFormState extends State<_SubItemForm> {
         else
           _Hint('${context.money(left)} left in ${divide.name}', warn: false),
         const SizedBox(height: 12),
-        AmountKeypad(
-          entry: _entry,
-          keyHeight: 52,
-          onChanged: (entry) {
-            FocusScope.of(context).unfocus();
-            setState(() => _entry = entry);
-          },
-        ),
+        AmountKeypad(entry: _entry, keyHeight: 52, onChanged: _type),
         const SizedBox(height: 8),
         _NamedSaveButton(
           name: _name,
