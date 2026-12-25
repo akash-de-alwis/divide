@@ -80,21 +80,35 @@ class ProgressLine extends StatelessWidget {
       tween: Tween(begin: 0, end: value.clamp(0, 1)),
       duration: AppMotion.slow,
       curve: AppMotion.curve,
-      builder: (context, v, _) => Container(
-        height: 6,
-        alignment: Alignment.centerLeft,
-        decoration: ShapeDecoration(color: track, shape: const StadiumBorder()),
-        child: FractionallySizedBox(
-          widthFactor: v,
-          child: DecoratedBox(
-            decoration: ShapeDecoration(
-              color: color,
-              shape: const StadiumBorder(),
-            ),
-            child: const SizedBox.expand(),
-          ),
-        ),
+      builder: (context, value, _) => CustomPaint(
+        size: const Size(double.infinity, 6),
+        painter: _LinePainter(value, color, track),
       ),
     );
   }
+}
+
+class _LinePainter extends CustomPainter {
+  const _LinePainter(this.value, this.color, this.track);
+
+  final double value;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    void line(double width, Color color) => canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Offset.zero & Size(width, size.height),
+        Radius.circular(size.height / 2),
+      ),
+      Paint()..color = color,
+    );
+    line(size.width, track);
+    if (value > 0) line(size.width * value, color);
+  }
+
+  @override
+  bool shouldRepaint(_LinePainter old) =>
+      old.value != value || old.color != color || old.track != track;
 }

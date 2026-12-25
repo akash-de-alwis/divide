@@ -7,6 +7,7 @@ import '../data/divide_record.dart';
 import '../data/month_record.dart';
 import '../theme/app_theme.dart';
 import '../util/month.dart';
+import '../widgets/animated_items.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cards.dart';
@@ -62,13 +63,9 @@ class DividesScreen extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: AnimatedSwitcher(
-            duration: AppMotion.standard,
-            switchInCurve: AppMotion.curve,
-            child: _MonthDivides(
-              key: ValueKey(store.selected),
-              month: store.selected,
-            ),
+          child: _MonthDivides(
+            key: ValueKey(store.selected),
+            month: store.selected,
           ),
         ),
       ],
@@ -89,9 +86,14 @@ class _MonthDividesState extends State<_MonthDivides> {
   /// The order just dragged, shown until it is saved.
   List<DivideRecord>? _moved;
 
-  Future<void> _move(List<DivideRecord> divides, int from, int to) async {
-    final moved = [...divides];
+  /// [shown] may still have a removed divide that is closing.
+  Future<void> _move(List<DivideRecord> shown, int from, int to) async {
+    final saved = {
+      for (final d in context.readStore.record(widget.month).divides) d.id,
+    };
+    final moved = [...shown];
     moved.insert(to, moved.removeAt(from));
+    moved.removeWhere((divide) => !saved.contains(divide.id));
     setState(() => _moved = moved);
     try {
       await context.readStore.orderDivides([for (final d in moved) d.id]);
@@ -141,21 +143,25 @@ class _MonthDividesState extends State<_MonthDivides> {
         ),
         SliverPadding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, navBarClearance(context)),
-          sliver: SliverReorderableList(
-            itemCount: divides.length,
-            onReorderItem: (from, to) => _move(divides, from, to),
-            onReorderStart: (_) => HapticFeedback.mediumImpact(),
-            proxyDecorator: (child, _, animation) => ScaleTransition(
-              scale: Tween(begin: 1.0, end: 1.03).animate(animation),
-              child: Material(type: MaterialType.transparency, child: child),
+          sliver: AnimatedItems(
+            items: divides,
+            keyOf: (divide) => divide.id,
+            layout: (_, shown, builder) => SliverReorderableList(
+              itemCount: shown.length,
+              onReorderItem: (from, to) => _move(shown, from, to),
+              onReorderStart: (_) => HapticFeedback.mediumImpact(),
+              proxyDecorator: (child, _, animation) => ScaleTransition(
+                scale: Tween(begin: 1.0, end: 1.03).animate(animation),
+                child: Material(type: MaterialType.transparency, child: child),
+              ),
+              itemBuilder: (context, i) => builder(context, i)!,
             ),
-            itemBuilder: (_, i) => Padding(
-              key: ValueKey(divides[i].id),
+            itemBuilder: (_, divide, i) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _DivideCard(
-                divide: divides[i],
+                divide: divide,
                 handleIndex: divides.length > 1 ? i : null,
-                onTap: () => _open(divides[i]),
+                onTap: () => _open(divide),
               ),
             ),
           ),

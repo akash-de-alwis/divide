@@ -7,6 +7,7 @@ import '../data/app_store.dart';
 import '../theme/app_theme.dart';
 import '../update/app_updater.dart';
 import '../update/update_row.dart';
+import '../util/screen_speed.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cards.dart';
 import '../widgets/list_row.dart';
@@ -30,7 +31,6 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final refreshRate = View.of(context).display.refreshRate.round();
     final store = context.store;
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -84,12 +84,7 @@ class SettingsScreen extends StatelessWidget {
                 value: appVersion,
               ),
               UpdateRow(updater: updater),
-              ListRow(
-                icon: Icons.speed_rounded,
-                title: 'Screen speed',
-                subtitle: 'The fastest your phone offers',
-                value: '$refreshRate Hz',
-              ),
+              const _SpeedRow(),
               ListRow(
                 icon: Icons.description_outlined,
                 title: 'Licences',
@@ -108,6 +103,30 @@ class SettingsScreen extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The refresh rate the screen has right now. It changes while watching, for
+/// example when the battery saver is switched on.
+class _SpeedRow extends StatelessWidget {
+  const _SpeedRow();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: screenSpeed,
+    builder: (context, speed, _) {
+      final now = speed?.now ?? View.of(context).display.refreshRate.round();
+      final highest = speed?.highest ?? now;
+      return ListRow(
+        icon: Icons.speed_rounded,
+        title: 'Screen speed',
+        // Phones round differently, such as 119 for 120.
+        subtitle: now >= highest - 2
+            ? 'The fastest your phone offers'
+            : 'Your phone can do $highest Hz',
+        value: '$now Hz',
+      );
+    },
+  );
 }
 
 /// Adds the bundled font's licence to the licences page.

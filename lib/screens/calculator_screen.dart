@@ -75,7 +75,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   String? _message;
 
   void _press(String key) {
-    HapticFeedback.selectionClick();
+    HapticFeedback.lightImpact();
     setState(() {
       _calculation = _calculation.press(key);
       _message = null;
@@ -156,6 +156,30 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     return ('', false);
   }
 
+  /// The keys look the same after every press, so they are only built again for
+  /// another height.
+  late Widget _keys;
+  double? _keyHeight;
+
+  Widget _keypad(double height) {
+    if (height == _keyHeight) return _keys;
+    _keyHeight = height;
+    return _keys = Column(
+      children: [
+        for (final row in Calculation.keys)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              spacing: 6,
+              children: [
+                for (final key in row) Expanded(child: _key(key, height)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _key(String key, double height) => switch (key) {
     '<' => KeypadKey(
       icon: Icons.arrow_back_ios_new_rounded,
@@ -216,7 +240,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             builder: (context, constraints) {
               // Keys shrink on short phones so the result always stays visible.
               final fixed =
-                  12 + 5 * 6 + (hasField ? 8 + 56 : 0) + 12 + padding.bottom;
+                  12 +
+                  5 * 6 +
+                  (hasField ? 8 + 56 : 0) +
+                  12 +
+                  bottomInset(context);
               final keyHeight = ((constraints.maxHeight * 0.62 - fixed) / 5)
                   .clamp(36.0, 64.0);
               return Column(
@@ -271,7 +299,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                       12,
                       12,
                       12,
-                      12 + padding.bottom,
+                      12 + bottomInset(context),
                     ),
                     decoration: const BoxDecoration(
                       color: AppColors.white,
@@ -281,17 +309,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     ),
                     child: Column(
                       children: [
-                        for (final row in Calculation.keys)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Row(
-                              spacing: 6,
-                              children: [
-                                for (final key in row)
-                                  Expanded(child: _key(key, keyHeight)),
-                              ],
-                            ),
-                          ),
+                        _keypad(keyHeight),
                         if (hasField) ...[
                           const SizedBox(height: 8),
                           PrimaryButton(

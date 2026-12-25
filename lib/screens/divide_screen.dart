@@ -7,6 +7,7 @@ import '../data/log_line.dart';
 import '../data/month_record.dart';
 import '../theme/app_theme.dart';
 import '../util/money.dart';
+import '../widgets/animated_items.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cards.dart';
 import '../widgets/figure.dart';
@@ -65,7 +66,7 @@ class _DivideScreenState extends State<DivideScreen> {
           16,
           MediaQuery.paddingOf(context).top + 4,
           16,
-          MediaQuery.paddingOf(context).bottom + 24,
+          bottomInset(context) + 24,
         ),
         children: [
           ScreenHeader(
@@ -219,17 +220,20 @@ class _SubItemsCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: appText(14, color: AppColors.mutedOnLight, height: 1.4),
               ),
-            )
-          else ...[
-            for (final item in items)
-              ListRow(
-                icon: divide.icon.data,
-                title: item.name,
-                subtitle: _left(context, item),
-                warn: divide.spentOn(item) > item.cents && !divide.isSavings,
-                value: context.money(item.cents),
-                onTap: () => showSubItemSheet(context, divide, item),
-              ),
+            ),
+          AnimatedItems(
+            items: items,
+            keyOf: (item) => item.id,
+            itemBuilder: (context, item, _) => ListRow(
+              icon: divide.icon.data,
+              title: item.name,
+              subtitle: _left(context, item),
+              warn: divide.spentOn(item) > item.cents && !divide.isSavings,
+              value: context.money(item.cents),
+              onTap: () => showSubItemSheet(context, divide, item),
+            ),
+          ),
+          if (items.isNotEmpty) ...[
             const SizedBox(height: 16),
             SubItemsTotal(divide: divide),
           ],
@@ -329,10 +333,8 @@ class _EntriesCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: appText(14, color: AppColors.mutedOnLight),
               ),
-            )
-          else
-            for (final (i, line) in shown.indexed)
-              LogRow(line: line, showDivider: i < shown.length - 1),
+            ),
+          LogRows(lines: shown),
         ],
       ),
     );

@@ -35,6 +35,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = "DIVIDE"
     }
 
     signingConfigs {
@@ -49,6 +50,14 @@ android {
     }
 
     buildTypes {
+        // Test builds are a separate app beside the real one. With the same ID
+        // Android would ask to uninstall the real app first, with all its data.
+        for (name in listOf("debug", "profile")) {
+            getByName(name) {
+                applicationIdSuffix = ".test"
+                manifestPlaceholders["appLabel"] = "DIVIDE test"
+            }
+        }
         release {
             // Left unsigned when the key is missing. Never fall back to the debug
             // key: an APK signed with it could not update the installed app.

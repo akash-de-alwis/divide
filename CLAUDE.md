@@ -43,6 +43,14 @@ The installed app reads the latest GitHub Release, so a release reaches the owne
 
 In-app updating lives in `lib/update/` and `UpdateInstaller.kt`. Test it on the emulator before changing it: a broken updater cannot repair itself.
 
+## Motion
+
+- Use the durations and curves of `AppMotion` (150-350 ms). Never block taps while something moves, and respect the phone's reduce-motion setting.
+- Use `AnimatedItems` for lists, `showAppSheet` for sheets and `Pressable` for anything tappable.
+- In a tab or month page, use `context.savedStore` when the selected month does not matter, so swiping months rebuilds less.
+- Debug and profile builds are a separate app, "DIVIDE test" (`.test`). Keep it that way: with the real ID, Android would ask to uninstall the owner's app and its data first.
+- Measure on the owner's phone with `flutter run --profile -t tool/motion_check.dart`. It plays the app with made-up data and prints lines that begin with MOTION. Emulator drawing times say nothing about a phone.
+
 ## UI reference
 
 `design/reference.png` is the visual style to follow. It shows a payments app, so take its look, not its features (no sending money, contacts or bills). What it shows:

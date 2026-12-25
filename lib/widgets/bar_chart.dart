@@ -25,8 +25,9 @@ class ChartBar {
 }
 
 /// Thin rounded bars with income (orange) and what was spent (black).
-/// Tapping a bar moves the detail box above it.
-class BarChart extends StatelessWidget {
+/// The bars grow one after another when the chart appears. Tapping one moves the
+/// detail box above it.
+class BarChart extends StatefulWidget {
   const BarChart({
     super.key,
     required this.data,
@@ -38,10 +39,47 @@ class BarChart extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelect;
 
+  static const _plotHeight = 150.0;
+
+  @override
+  State<BarChart> createState() => _BarChartState();
+}
+
+class _BarChartState extends State<BarChart>
+    with SingleTickerProviderStateMixin {
   static const _tooltipWidth = 190.0;
   static const _tooltipHeight = 78.0;
-  static const _plotHeight = 150.0;
+  static const _plotHeight = BarChart._plotHeight;
   static const _axisWidth = 30.0;
+
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: AppMotion.slow,
+  )..forward();
+  late List<Animation<double>> _growing = _growOneByOne();
+
+  /// The last bar starts when the first is almost half done.
+  List<Animation<double>> _growOneByOne() => [
+    for (var i = 0; i < widget.data.length; i++)
+      if (0.4 * i / widget.data.length case final start)
+        _controller.drive(
+          CurveTween(
+            curve: Interval(start, start + 0.6, curve: AppMotion.spring),
+          ),
+        ),
+  ];
+
+  @override
+  void didUpdateWidget(BarChart old) {
+    super.didUpdateWidget(old);
+    if (old.data.length != widget.data.length) _growing = _growOneByOne();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   /// Smallest tidy axis maximum (in cents) with three equal steps.
   static int _axisMax(int largest) {
@@ -56,6 +94,7 @@ class BarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final BarChart(:data, :selected, :onSelect) = widget;
     final max = _axisMax(
       data.fold(0, (m, bar) => math.max(m, math.max(bar.income, bar.spent))),
     );
@@ -83,7 +122,7 @@ class BarChart extends StatelessWidget {
                     ),
                     AnimatedPositioned(
                       duration: AppMotion.standard,
-                      curve: AppMotion.curve,
+                      curve: AppMotion.spring,
                       left: center - 0.5,
                       top: _tooltipHeight,
                       width: 1,
@@ -95,18 +134,15 @@ class BarChart extends StatelessWidget {
                       right: 0,
                       top: _tooltipHeight + 12,
                       bottom: 0,
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0, end: 1),
-                        duration: AppMotion.slow,
-                        curve: AppMotion.curve,
-                        builder: (context, grow, _) => Row(
+                      child: RepaintBoundary(
+                        child: Row(
                           children: [
                             for (final (i, period) in data.indexed)
                               Expanded(
                                 child: _BarColumn(
                                   period: period,
                                   max: max,
-                                  grow: grow,
+                                  grow: _growing[i],
                                   semanticLabel:
                                       '${period.long}, income '
                                       '${context.money(period.income)}, '
@@ -121,7 +157,7 @@ class BarChart extends StatelessWidget {
                     ),
                     AnimatedPositioned(
                       duration: AppMotion.standard,
-                      curve: AppMotion.curve,
+                      curve: AppMotion.spring,
                       left: left,
                       top: 0,
                       width: _tooltipWidth,
@@ -160,21 +196,20 @@ class _BarColumn extends StatelessWidget {
 
   final ChartBar period;
   final int max;
-  final double grow;
+  final Animation<double> grow;
   final String semanticLabel;
   final bool selected;
   final VoidCallback onTap;
 
-  Widget _bar(int cents, Color color) => FractionallySizedBox(
-    heightFactor: math.max(0, cents) / max * grow,
+  Widget _bar(int cents, Color color) => AnimatedFractionallySizedBox(
+    duration: AppMotion.standard,
+    curve: AppMotion.curve,
+    heightFactor: math.max(0, cents) / max,
     alignment: Alignment.bottomCenter,
-    child: Container(
+    child: SizedBox(
       key: ValueKey((period.short, color)),
       width: 8,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(4),
-      ),
+      child: CustomPaint(painter: _BarPainter(color, grow)),
     ),
   );
 
@@ -224,6 +259,33 @@ class _BarColumn extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Draws a bar up to the part of its height it has grown to, which needs no
+/// building or layout while it moves.
+class _BarPainter extends CustomPainter {
+  _BarPainter(this.color, this.grow) : super(repaint: grow);
+
+  final Color color;
+  final Animation<double> grow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final top = size.height * (1 - grow.value);
+    canvas.drawRRect(
+      RRect.fromLTRBR(
+        0,
+        top,
+        size.width,
+        size.height,
+        const Radius.circular(4),
+      ),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BarPainter old) => old.color != color || old.grow != grow;
 }
 
 class _Tooltip extends StatelessWidget {

@@ -4,6 +4,7 @@ import '../data/app_store.dart';
 import '../data/log_line.dart';
 import '../theme/app_theme.dart';
 import '../util/month.dart';
+import '../widgets/animated_items.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/buttons.dart';
@@ -41,6 +42,29 @@ class EntriesScreen extends StatefulWidget {
 /// A divide by its name, because each month has divides of its own. Without a
 /// name it means the entries that belong to no divide.
 typedef _DivideFilter = ({String? name});
+
+/// One row of the list: the top of a month's card, a line of it, or the end.
+sealed class _Row {
+  const _Row();
+}
+
+class _TopRow extends _Row {
+  const _TopRow(this.month, this.lines);
+
+  final Month month;
+  final List<LogLine> lines;
+}
+
+class _LineRow extends _Row {
+  const _LineRow(this.line, {required this.isLast});
+
+  final LogLine line;
+  final bool isLast;
+}
+
+class _EndRow extends _Row {
+  const _EndRow();
+}
 
 class _EntriesScreenState extends State<EntriesScreen> {
   final _search = TextEditingController();
@@ -110,11 +134,30 @@ class _EntriesScreenState extends State<EntriesScreen> {
     _divide = null;
   });
 
+  Widget _end(int elsewhere, {required bool isEmpty}) {
+    if (elsewhere > 0) {
+      return _More(
+        count: elsewhere,
+        onTap: () => setState(() => _month = null),
+      );
+    }
+    if (!isEmpty) return const SizedBox.shrink();
+    return EmptyCard(
+      icon: Icons.search_off_rounded,
+      title: 'Nothing found',
+      text: 'No entry matches this search and these filters.',
+      action: PrimaryButton.quiet(
+        label: 'Show everything',
+        onTap: _showEverything,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final records = context.store.records.toList()
       ..sort((a, b) => b.month.compareTo(a.month));
-    final rows = <Widget>[];
+    final rows = <_Row>[];
     var elsewhere = 0;
     for (final record in records) {
       final lines = record.lines.where(_matches).toList();
@@ -123,11 +166,13 @@ class _EntriesScreenState extends State<EntriesScreen> {
         continue;
       }
       if (lines.isEmpty) continue;
-      rows.add(_MonthTop(month: record.month, lines: lines, kind: _kind));
+      rows.add(_TopRow(record.month, lines));
       for (final (i, line) in lines.indexed) {
-        rows.add(_Line(line: line, isLast: i == lines.length - 1));
+        rows.add(_LineRow(line, isLast: i == lines.length - 1));
       }
     }
+    final isEmpty = rows.isEmpty;
+    rows.add(const _EndRow());
     return Scaffold(
       body: Column(
         children: [
@@ -211,34 +256,45 @@ class _EntriesScreenState extends State<EntriesScreen> {
             ),
           ),
           Expanded(
-            child: ListView.builder(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(
-                16,
-                0,
-                16,
-                MediaQuery.paddingOf(context).bottom + 24,
+            child: AnimatedItems<_Row>(
+              items: rows,
+              keyOf: (row) => switch (row) {
+                _TopRow(:final month) => ('top', month.id),
+                _LineRow(:final line) => logKey(line),
+                _EndRow() => 'end',
+              },
+              layout: (context, shown, builder) => ListView.builder(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  bottomInset(context) + 24,
+                ),
+                itemCount: shown.length,
+                itemBuilder: builder,
               ),
-              itemCount: rows.length + 1,
-              itemBuilder: (context, i) {
-                if (i < rows.length) return rows[i];
-                if (elsewhere > 0) {
-                  return _More(
-                    count: elsewhere,
-                    onTap: () => setState(() => _month = null),
-                  );
-                }
-                return rows.isEmpty
-                    ? EmptyCard(
-                        icon: Icons.search_off_rounded,
-                        title: 'Nothing found',
-                        text: 'No entry matches this search and these filters.',
-                        action: PrimaryButton.quiet(
-                          label: 'Show everything',
-                          onTap: _showEverything,
-                        ),
-                      )
-                    : const SizedBox.shrink();
+              // Only the text comes in; the white card is there from the start.
+              frame: (row, _, child) => switch (row) {
+                _TopRow() => _CardPart(isTop: true, child: child),
+                _LineRow(:final isLast) => _CardPart(
+                  isLast: isLast,
+                  child: child,
+                ),
+                _EndRow() => child,
+              },
+              itemBuilder: (context, row, _) => switch (row) {
+                _TopRow(:final month, :final lines) => _MonthTop(
+                  month: month,
+                  lines: lines,
+                  kind: _kind,
+                ),
+                _LineRow(:final line, :final isLast) => LogRow(
+                  line: line,
+                  showDivider: !isLast,
+                ),
+                _EndRow() => _end(elsewhere, isEmpty: isEmpty),
               },
             ),
           ),
@@ -248,8 +304,47 @@ class _EntriesScreenState extends State<EntriesScreen> {
   }
 }
 
-/// Top of a month's white card. The rows below it complete the card, so long
+/// A piece of a month's white card. The rows complete it together, so long
 /// lists are only built where they are visible.
+class _CardPart extends StatelessWidget {
+  const _CardPart({
+    this.isTop = false,
+    this.isLast = false,
+    required this.child,
+  });
+
+  final bool isTop;
+  final bool isLast;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    const corner = Radius.circular(AppRadius.card);
+    return Container(
+      margin: EdgeInsets.only(bottom: isLast ? 10 : 0),
+      padding: EdgeInsets.fromLTRB(
+        18,
+        isTop ? 18 : 0,
+        18,
+        isTop
+            ? 4
+            : isLast
+            ? 8
+            : 0,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.vertical(
+          top: isTop ? corner : Radius.zero,
+          bottom: isLast ? corner : Radius.zero,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Name of a month above its lines.
 class _MonthTop extends StatelessWidget {
   const _MonthTop({
     required this.month,
@@ -264,52 +359,19 @@ class _MonthTop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sum = lines.fold(0, (sum, line) => sum + line.change);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 4),
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppRadius.card),
-        ),
-      ),
-      child: CardHeader(
-        title: month.label,
-        // A sum of costs and income together would say nothing useful.
-        trailing: kind == LogKind.all
-            ? null
-            : Text(
-                context.money(sum, showPlus: true),
-                style: appText(
-                  13,
-                  weight: FontWeight.w600,
-                  color: AppColors.mutedOnLight,
-                ),
+    return CardHeader(
+      title: month.label,
+      // A sum of costs and income together would say nothing useful.
+      trailing: kind == LogKind.all
+          ? null
+          : Text(
+              context.money(sum, showPlus: true),
+              style: appText(
+                13,
+                weight: FontWeight.w600,
+                color: AppColors.mutedOnLight,
               ),
-      ),
-    );
-  }
-}
-
-class _Line extends StatelessWidget {
-  const _Line({required this.line, required this.isLast});
-
-  final LogLine line;
-  final bool isLast;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.only(bottom: isLast ? 10 : 0),
-      padding: EdgeInsets.fromLTRB(18, 0, 18, isLast ? 8 : 0),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: isLast
-            ? const BorderRadius.vertical(
-                bottom: Radius.circular(AppRadius.card),
-              )
-            : null,
-      ),
-      child: LogRow(line: line, showDivider: !isLast),
+            ),
     );
   }
 }

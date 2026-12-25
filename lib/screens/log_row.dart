@@ -3,9 +3,32 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_store.dart';
 import '../data/log_line.dart';
 import '../util/month.dart';
+import '../widgets/animated_items.dart';
 import '../widgets/list_row.dart';
 import 'add_screen.dart';
 import 'sheets.dart';
+
+/// Tells the lines of a list apart.
+Object logKey(LogLine line) => switch (line) {
+  EntryLine(:final entry) => ('entry', entry.id),
+  IncomeLine(:final income) => ('income', income.id),
+  SalaryLine(:final month) => ('salary', month.id),
+};
+
+/// A few lines inside a card. New and removed ones open and close smoothly.
+class LogRows extends StatelessWidget {
+  const LogRows({super.key, required this.lines});
+
+  final List<LogLine> lines;
+
+  @override
+  Widget build(BuildContext context) => AnimatedItems(
+    items: lines,
+    keyOf: logKey,
+    itemBuilder: (_, line, i) =>
+        LogRow(line: line, showDivider: i < lines.length - 1),
+  );
+}
 
 /// One cost, saving or income. Tapping it opens it for editing.
 class LogRow extends StatelessWidget {

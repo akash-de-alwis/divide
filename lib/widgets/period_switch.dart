@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
@@ -40,16 +41,18 @@ class PeriodSwitch extends StatelessWidget {
         height: _size,
         child: Stack(
           children: [
-            AnimatedPositioned(
-              duration: AppMotion.standard,
-              curve: Curves.easeOutBack,
-              left: _step * index,
-              width: _size,
-              height: _size,
-              child: const DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.accent,
+            // Counts in widths of the circle.
+            AnimatedSlide(
+              duration: AppMotion.slow,
+              curve: AppMotion.bounce,
+              offset: Offset(_step * index / _size, 0),
+              child: const SizedBox.square(
+                dimension: _size,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.accent,
+                  ),
                 ),
               ),
             ),
@@ -61,7 +64,11 @@ class PeriodSwitch extends StatelessWidget {
                 child: Pressable(
                   label: label,
                   selected: i == index,
-                  onTap: () => onSelect(i),
+                  onTap: () {
+                    if (i == index) return;
+                    HapticFeedback.selectionClick();
+                    onSelect(i);
+                  },
                   child: Center(
                     child: ExcludeSemantics(
                       child: AnimatedDefaultTextStyle(

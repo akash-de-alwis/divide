@@ -8,6 +8,7 @@ import '../report/report_pdf.dart';
 import '../theme/app_theme.dart';
 import '../util/chart_window.dart';
 import '../util/month.dart';
+import '../widgets/animated_items.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/bar_chart.dart';
 import '../widgets/buttons.dart';
@@ -114,43 +115,58 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
         ),
         Expanded(
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, navBarClearance(context)),
-            children: [
-              if (used.isNotEmpty) ...[
-                _chartCard(store, used),
-                const SizedBox(height: 10),
-                if (_period == _Period.year) ...[
-                  YearCard(
-                    year: store.selected.year,
-                    sums: _yearOf(store, store.selected.year),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ],
-              AnimatedSwitcher(
-                duration: AppMotion.standard,
-                switchInCurve: AppMotion.curve,
-                layoutBuilder: (current, previous) => Stack(
-                  alignment: Alignment.topCenter,
-                  children: [...previous, ?current],
-                ),
-                child: KeyedSubtree(
-                  key: ValueKey(store.selected),
-                  child: report.record.isEmpty
-                      ? _empty(report, anyUsed: used.isNotEmpty)
-                      : Column(
-                          spacing: 10,
-                          children: [
-                            ...reportSections(report, today: store.today),
-                            PrimaryButton(
-                              label: _preparing
-                                  ? 'Preparing the PDF…'
-                                  : 'Share as PDF',
-                              onTap: _share,
-                            ),
-                          ],
+          child: CustomScrollView(
+            slivers: [
+              if (used.isNotEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverList.list(
+                    children: [
+                      _chartCard(store, used),
+                      const SizedBox(height: 10),
+                      if (_period == _Period.year) ...[
+                        YearCard(
+                          year: store.selected.year,
+                          sums: _yearOf(store, store.selected.year),
                         ),
+                        const SizedBox(height: 10),
+                      ],
+                    ],
+                  ),
+                ),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  navBarClearance(context),
+                ),
+                sliver: AnimatedItems<Widget>(
+                  // Another month starts from the beginning.
+                  key: ValueKey((store.selected, report.record.isEmpty)),
+                  items: report.record.isEmpty
+                      ? _empty(report, anyUsed: used.isNotEmpty)
+                      : [
+                          ...reportSections(report, today: store.today),
+                          PrimaryButton(
+                            label: _preparing
+                                ? 'Preparing the PDF…'
+                                : 'Share as PDF',
+                            onTap: _share,
+                          ),
+                        ],
+                  keyOf: (card) => card.runtimeType,
+                  // Cards further down are only built when they come near.
+                  layout: (_, shown, builder) => SliverList.builder(
+                    itemCount: shown.length,
+                    itemBuilder: builder,
+                  ),
+                  itemBuilder: (_, card, _) => _Kept(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: card,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -160,27 +176,24 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  Widget _empty(MonthReport report, {required bool anyUsed}) => Column(
-    spacing: 10,
-    children: [
-      EmptyCard(
-        icon: Icons.bar_chart_rounded,
-        title: anyUsed
-            ? 'Nothing in ${report.month.label}'
-            : 'Nothing to report yet',
-        text: anyUsed
-            ? 'Add a salary, a divide or a cost for this month and its report '
-                  'appears here.'
-            : 'Add your salary and what you spend, and every month gets a '
-                  'report here.',
-        action: PrimaryButton(
-          label: 'Add salary',
-          onTap: () => showSalarySheet(context, report.month),
-        ),
+  List<Widget> _empty(MonthReport report, {required bool anyUsed}) => [
+    EmptyCard(
+      icon: Icons.bar_chart_rounded,
+      title: anyUsed
+          ? 'Nothing in ${report.month.label}'
+          : 'Nothing to report yet',
+      text: anyUsed
+          ? 'Add a salary, a divide or a cost for this month and its report '
+                'appears here.'
+          : 'Add your salary and what you spend, and every month gets a '
+                'report here.',
+      action: PrimaryButton(
+        label: 'Add salary',
+        onTap: () => showSalarySheet(context, report.month),
       ),
-      if (report.savedInAll != 0) SavingsCard(report: report),
-    ],
-  );
+    ),
+    if (report.savedInAll != 0) SavingsCard(report: report),
+  ];
 
   Widget _chartCard(AppStore store, List<MonthRecord> used) {
     // The switch overlaps the top edge of the card.
@@ -292,4 +305,26 @@ class _ReportScreenState extends State<ReportScreen> {
 
   static IncomeSummary _yearOf(AppStore store, int year) =>
       IncomeSummary(store.records.where((r) => r.month.year == year));
+}
+
+/// Remembers a card that was scrolled away, so what was opened in it stays
+/// open.
+class _Kept extends StatefulWidget {
+  const _Kept({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState extends State<_Kept> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
 }

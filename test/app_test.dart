@@ -8,6 +8,7 @@ import 'package:divide/data/divide_record.dart';
 import 'package:divide/screens/log_row.dart';
 import 'package:divide/theme/app_theme.dart';
 import 'package:divide/util/month.dart';
+import 'package:divide/widgets/pressable.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,9 +37,21 @@ Future<void> tapLabel(WidgetTester tester, String label) async {
 
 Future<void> typeAmount(WidgetTester tester, String keys) async {
   for (final key in keys.split('')) {
-    await tester.tap(find.widgetWithText(GestureDetector, key).hitTestable());
+    await tester.tap(find.widgetWithText(Pressable, key).hitTestable());
     await tester.pump();
   }
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls the open report down to [finder]. Cards are only built once they
+/// come near.
+Future<void> showInReport(WidgetTester tester, Finder finder) async {
+  final list = find.byType(CustomScrollView).hitTestable();
+  for (var i = 0; finder.evaluate().isEmpty && i < 30; i++) {
+    await tester.drag(list, const Offset(0, -200));
+    await tester.pumpAndSettle();
+  }
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.3);
   await tester.pumpAndSettle();
 }
 
@@ -49,6 +62,7 @@ void usePhone(WidgetTester tester, Size size, double textScale) {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   tester.view.padding = const FakeViewPadding(top: 28, bottom: 24);
+  tester.view.viewPadding = const FakeViewPadding(top: 28, bottom: 24);
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
@@ -128,7 +142,10 @@ void main() {
       await tester.pumpAndSettle();
       Navigator.of(tester.element(find.text('Percentage'))).pop();
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+      await tester.drag(
+        find.byType(CustomScrollView).hitTestable(),
+        const Offset(0, -600),
+      );
       await tester.pumpAndSettle();
       await tapText(tester, big.name);
       expect(find.text('Sub-items'), findsOneWidget);
@@ -185,10 +202,7 @@ void main() {
       store.select(const Month(2026, 9));
       await tapLabel(tester, 'Report');
       await tapLabel(tester, 'Weeks');
-      await Scrollable.ensureVisible(
-        tester.element(find.text('Planned and spent')),
-      );
-      await tester.pumpAndSettle();
+      await showInReport(tester, find.text('Planned and spent'));
       final arrows = find.byIcon(Icons.expand_more_rounded);
       expect(arrows, findsNWidgets(4));
       for (var i = 0; i < 4; i++) {
@@ -201,6 +215,8 @@ void main() {
         await tester.pumpAndSettle();
       }
       expect(find.text('Without a sub-item'), findsNothing);
+      // The cards below it.
+      await showInReport(tester, find.text('Share as PDF'));
       await tapLabel(tester, 'Add');
       await tester.ensureVisible(find.text('No divide').last);
       await tester.pumpAndSettle();
@@ -730,10 +746,7 @@ void main() {
     }
     await startApp(tester, store: store);
     await tapLabel(tester, 'Report');
-    Future<void> show(Finder finder) async {
-      await Scrollable.ensureVisible(tester.element(finder), alignment: 0.3);
-      await tester.pumpAndSettle();
-    }
+    Future<void> show(Finder finder) => showInReport(tester, finder);
 
     await show(find.text('How it was divided'));
     await tapText(tester, 'Unallocated');

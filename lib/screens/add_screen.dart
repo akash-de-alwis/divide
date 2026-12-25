@@ -407,7 +407,9 @@ class _AddScreenState extends State<AddScreen> {
     final isSavings = divide?.isSavings ?? false;
     final (hint, tooMuch) = _hint(divide, item);
     final padding = MediaQuery.paddingOf(context);
-    final clearance = _isTab ? navBarClearance(context) : 12 + padding.bottom;
+    final clearance = _isTab
+        ? navBarClearance(context)
+        : 12 + bottomInset(context);
     return Padding(
       padding: EdgeInsets.only(top: padding.top + 4),
       child: LayoutBuilder(

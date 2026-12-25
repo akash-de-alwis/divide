@@ -65,13 +65,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final page = _pageOf(_store.selected);
     if (page == (_target ?? _pages.page!.round())) return;
     final near = (page - _pages.page!).abs() <= 3;
-    if (near && TickerMode.getValuesNotifier(context).value.enabled) {
+    if (near &&
+        !AppMotion.reduced(context) &&
+        TickerMode.getValuesNotifier(context).value.enabled) {
       _target = page;
       _pages.animateToPage(
         page,
         duration: AppMotion.standard,
-        curve: AppMotion.curve,
+        curve: AppMotion.spring,
       );
+      _allowTaps();
     } else {
       _target = null;
       _pages.jumpToPage(page);
@@ -83,13 +86,20 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_target == null) _store.select(_monthOf(page));
   }
 
-  bool _scrollEnded(ScrollEndNotification end) {
-    if (end.depth == 0) {
+  bool _scrolled(ScrollNotification scroll) {
+    if (scroll.depth != 0) return false;
+    if (scroll is ScrollEndNotification) {
       _target = null;
       _store.select(_monthOf(_pages.page!.round()));
+    } else if (scroll is ScrollUpdateNotification &&
+        scroll.dragDetails == null) {
+      _allowTaps();
     }
     return false;
   }
+
+  /// Buttons on a page would otherwise ignore taps until it stands still.
+  void _allowTaps() => _pages.position.context.setIgnorePointer(false);
 
   Future<void> _chooseMonth() async {
     final month = await showMonthSheet(context, _store.selected);
@@ -98,29 +108,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final store = context.store;
     return Column(
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            MediaQuery.paddingOf(context).top + 8,
-            16,
-            0,
-          ),
-          child: Column(
-            children: [
-              _Greeting(name: store.name ?? '', onChooseMonth: _chooseMonth),
-              const SizedBox(height: 16),
-              MonthStepper(month: store.selected, onChanged: store.select),
-            ],
-          ),
-        ),
+        _Header(onChooseMonth: _chooseMonth),
         Expanded(
-          child: NotificationListener<ScrollEndNotification>(
-            onNotification: _scrollEnded,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _scrolled,
             child: PageView.builder(
               controller: _pages,
+              physics: const _MonthPhysics(),
               itemCount: _pageOf(Month.last) + 1,
               onPageChanged: _pageChanged,
               itemBuilder: (_, page) => _MonthPage(
@@ -131,6 +127,50 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Comes to rest sooner than usual, but as softly.
+class _MonthPhysics extends PageScrollPhysics {
+  const _MonthPhysics({super.parent});
+
+  @override
+  _MonthPhysics applyTo(ScrollPhysics? ancestor) =>
+      _MonthPhysics(parent: buildParent(ancestor));
+
+  @override
+  SpringDescription get spring => SpringDescription.withDampingRatio(
+    mass: 0.5,
+    stiffness: 200,
+    ratio: 1.05,
+  );
+}
+
+/// The only part of Home that looks different for each selected month, so the
+/// pages are left alone while swiping.
+class _Header extends StatelessWidget {
+  const _Header({required this.onChooseMonth});
+
+  final VoidCallback onChooseMonth;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.store;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        MediaQuery.paddingOf(context).top + 8,
+        16,
+        0,
+      ),
+      child: Column(
+        children: [
+          _Greeting(name: store.name ?? '', onChooseMonth: onChooseMonth),
+          const SizedBox(height: 16),
+          MonthStepper(month: store.selected, onChanged: store.select),
+        ],
+      ),
     );
   }
 }
@@ -193,7 +233,7 @@ class _MonthPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final record = context.store.record(month);
+    final record = context.savedStore.record(month);
     final tooLittle = record.total > 0 && record.remaining < 0;
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 22, 16, navBarClearance(context)),
@@ -291,7 +331,7 @@ class _QuickRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final divides = context.store.mostUsed(month).take(_count).toList();
+    final divides = context.savedStore.mostUsed(month).take(_count).toList();
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       child: Column(
@@ -383,10 +423,8 @@ class _RecentCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: appText(14, color: AppColors.mutedOnLight),
               ),
-            )
-          else
-            for (final (i, line) in lines.indexed)
-              LogRow(line: line, showDivider: i < lines.length - 1),
+            ),
+          LogRows(lines: lines),
         ],
       ),
     );

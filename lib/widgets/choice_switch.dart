@@ -34,7 +34,7 @@ class ChoiceSwitch extends StatelessWidget {
         children: [
           AnimatedAlign(
             duration: AppMotion.standard,
-            curve: AppMotion.curve,
+            curve: AppMotion.spring,
             alignment: Alignment(index / (options.length - 1) * 2 - 1, 0),
             child: FractionallySizedBox(
               widthFactor: 1 / options.length,

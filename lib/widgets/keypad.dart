@@ -27,6 +27,8 @@ class KeypadKey extends StatelessWidget {
   final Color color;
   final Color textColor;
 
+  static final _corners = BorderRadius.circular(26);
+
   @override
   Widget build(BuildContext context) {
     return Pressable(
@@ -34,13 +36,11 @@ class KeypadKey extends StatelessWidget {
       onLongPress: onLongPress,
       label: label,
       pressedScale: 0.92,
+      pressedTint: _corners,
       child: Container(
         height: height,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(26),
-        ),
+        decoration: BoxDecoration(color: color, borderRadius: _corners),
         child: icon != null
             ? Icon(icon, size: 22, color: textColor)
             : ExcludeSemantics(
@@ -58,7 +58,7 @@ class KeypadKey extends StatelessWidget {
 }
 
 /// The 12-key number pad used wherever an amount is entered.
-class AmountKeypad extends StatelessWidget {
+class AmountKeypad extends StatefulWidget {
   const AmountKeypad({
     super.key,
     required this.entry,
@@ -70,6 +70,14 @@ class AmountKeypad extends StatelessWidget {
   final ValueChanged<AmountEntry> onChanged;
   final double keyHeight;
 
+  @override
+  State<AmountKeypad> createState() => _AmountKeypadState();
+}
+
+class _AmountKeypadState extends State<AmountKeypad> {
+  /// The keys look the same after every press, so they are not built again.
+  late Widget _keys = _build();
+
   static const _rows = [
     ['1', '2', '3'],
     ['4', '5', '6'],
@@ -78,18 +86,28 @@ class AmountKeypad extends StatelessWidget {
   ];
 
   void _press(String key) {
-    HapticFeedback.selectionClick();
-    onChanged(key == '<' ? entry.backspace() : entry.press(key));
+    HapticFeedback.lightImpact();
+    final entry = widget.entry;
+    widget.onChanged(key == '<' ? entry.backspace() : entry.press(key));
   }
 
   /// Holding the delete key empties the amount.
   void _clear() {
     HapticFeedback.mediumImpact();
-    onChanged(const AmountEntry());
+    widget.onChanged(const AmountEntry());
   }
 
   @override
-  Widget build(BuildContext context) {
+  void didUpdateWidget(AmountKeypad old) {
+    super.didUpdateWidget(old);
+    if (old.keyHeight != widget.keyHeight) _keys = _build();
+  }
+
+  @override
+  Widget build(BuildContext context) => _keys;
+
+  Widget _build() {
+    final keyHeight = widget.keyHeight;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -28,6 +28,10 @@ class AppStore extends ChangeNotifier {
   Month _selected;
   bool _failed = false;
 
+  /// Count up, so [StoreScope] can tell what has changed.
+  int _changes = 0;
+  int _dataChanges = 0;
+
   /// True when the saved data could not be opened.
   bool get failed => _failed;
 
@@ -86,6 +90,12 @@ class AppStore extends ChangeNotifier {
     return [for (final (_, divide) in divides) divide];
   }
 
+  @override
+  void notifyListeners() {
+    _changes++;
+    super.notifyListeners();
+  }
+
   /// Opens and reads the database. Problems are kept in [failed], so the app
   /// can still start and offer an update that fixes them.
   Future<void> load() async {
@@ -102,6 +112,7 @@ class AppStore extends ChangeNotifier {
       );
       _failed = true;
     }
+    _dataChanges++;
     notifyListeners();
   }
 
@@ -154,6 +165,7 @@ class AppStore extends ChangeNotifier {
   Future<void> _change(Future<void> Function(AppDatabase db) save) async {
     await save(_db!);
     await _read();
+    _dataChanges++;
     notifyListeners();
   }
 
@@ -281,21 +293,98 @@ class AppStore extends ChangeNotifier {
 }
 
 /// Gives every screen and sheet the [AppStore] and rebuilds them on changes.
-class StoreScope extends InheritedNotifier<AppStore> {
-  const StoreScope({super.key, required AppStore store, required super.child})
-    : super(notifier: store);
+/// While it is not [active], what is inside waits and catches up afterwards,
+/// so hidden screens cost nothing.
+class StoreScope extends StatefulWidget {
+  const StoreScope({
+    super.key,
+    required this.store,
+    this.active = true,
+    required this.child,
+  });
+
+  final AppStore store;
+  final bool active;
+  final Widget child;
+
+  @override
+  State<StoreScope> createState() => _StoreScopeState();
+}
+
+class _StoreScopeState extends State<StoreScope> {
+  late var _seen = _look();
+
+  _Seen _look() =>
+      (changes: widget.store._changes, data: widget.store._dataChanges);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.store.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(StoreScope old) {
+    super.didUpdateWidget(old);
+    if (old.store != widget.store) {
+      old.store.removeListener(_changed);
+      widget.store.addListener(_changed);
+    }
+    if (widget.active) _seen = _look();
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (widget.active) setState(() => _seen = _look());
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _StoreData(store: widget.store, seen: _seen, child: widget.child);
+}
+
+/// How often anything, and how often the saved data, had changed.
+typedef _Seen = ({int changes, int data});
+
+enum _Part { data }
+
+class _StoreData extends InheritedModel<_Part> {
+  const _StoreData({
+    required this.store,
+    required this.seen,
+    required super.child,
+  });
+
+  final AppStore store;
+  final _Seen seen;
+
+  @override
+  bool updateShouldNotify(_StoreData old) =>
+      store != old.store || seen != old.seen;
+
+  @override
+  bool updateShouldNotifyDependent(_StoreData old, Set<_Part> parts) =>
+      store != old.store || seen.data != old.seen.data;
 }
 
 extension StoreContext on BuildContext {
   /// The store, rebuilding this widget whenever it changes.
-  AppStore get store =>
-      dependOnInheritedWidgetOfExactType<StoreScope>()!.notifier!;
+  AppStore get store => dependOnInheritedWidgetOfExactType<_StoreData>()!.store;
+
+  /// The store, rebuilding this widget only when the saved data changes and
+  /// not when another month is selected.
+  AppStore get savedStore =>
+      InheritedModel.inheritFrom<_StoreData>(this, aspect: _Part.data)!.store;
 
   /// The store for use in callbacks, without rebuilding.
-  AppStore get readStore =>
-      getInheritedWidgetOfExactType<StoreScope>()!.notifier!;
+  AppStore get readStore => getInheritedWidgetOfExactType<_StoreData>()!.store;
 
   /// [cents] written with the chosen currency symbol.
   String money(int cents, {bool showPlus = false}) =>
-      formatMoney(cents, store.currency, showPlus: showPlus);
+      formatMoney(cents, savedStore.currency, showPlus: showPlus);
 }

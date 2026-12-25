@@ -78,6 +78,9 @@ class _AppShellState extends State<AppShell> {
 
   void _goHome() => _open(AppTab.home);
 
+  /// Made once, so changing the tab does not build every screen again.
+  late final _screens = {for (final tab in AppTab.values) tab: _screen(tab)};
+
   Widget _screen(AppTab tab) => switch (tab) {
     AppTab.home => HomeScreen(onOpenTab: _open),
     AppTab.report => ReportScreen(onBack: _goHome),
@@ -103,8 +106,8 @@ class _AppShellState extends State<AppShell> {
                 Positioned.fill(
                   key: ValueKey(tab),
                   child: _TabTransition(
-                    active: tab == _tab,
-                    child: _screen(tab),
+                    side: tab.index.compareTo(_tab.index),
+                    child: _screens[tab]!,
                   ),
                 ),
             // Keeps the clock and battery readable over scrolled content.
@@ -118,7 +121,7 @@ class _AppShellState extends State<AppShell> {
             Positioned(
               left: 20,
               right: 20,
-              bottom: MediaQuery.paddingOf(context).bottom + navBarMargin,
+              bottom: bottomInset(context) + navBarMargin,
               child: FloatingNavBar(
                 items: [
                   for (final tab in AppTab.values)
@@ -135,11 +138,13 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-/// Fades and lifts a tab into place, and switches it off while hidden.
+/// Fades a tab in and slides it from its side of the navigation bar. While it is
+/// hidden it is switched off.
 class _TabTransition extends StatefulWidget {
-  const _TabTransition({required this.active, required this.child});
+  const _TabTransition({required this.side, required this.child});
 
-  final bool active;
+  /// Zero for the open tab, below for those on its left, above on its right.
+  final int side;
   final Widget child;
 
   @override
@@ -153,31 +158,45 @@ class _TabTransitionState extends State<_TabTransition>
     duration: AppMotion.standard,
     reverseDuration: AppMotion.quick,
   );
-  late final _curve = CurvedAnimation(
+  late final _fade = CurvedAnimation(
     parent: _controller,
     curve: AppMotion.curve,
   );
-  late final _offset = Tween(
-    begin: const Offset(0, 0.03),
-    end: Offset.zero,
-  ).animate(_curve);
+  late final _spring = CurvedAnimation(
+    parent: _controller,
+    curve: AppMotion.spring,
+    reverseCurve: AppMotion.curve,
+  );
+
+  /// Where the tab comes from or goes to.
+  late var _offset = _from(widget.side);
+
+  Animation<Offset> _from(int side) =>
+      _spring.drive(Tween(begin: Offset(0.08 * side, 0), end: Offset.zero));
+
+  bool get _active => widget.side == 0;
 
   @override
   void initState() {
     super.initState();
-    if (widget.active) _controller.forward();
+    if (_active) _controller.forward();
   }
 
   @override
   void didUpdateWidget(_TabTransition old) {
     super.didUpdateWidget(old);
-    if (widget.active == old.active) return;
-    widget.active ? _controller.forward() : _controller.reverse();
+    if (widget.side == old.side) return;
+    // Opening it keeps the side it was on.
+    if (!_active) _offset = _from(widget.side);
+    if (_active != (old.side == 0)) {
+      _active ? _controller.forward() : _controller.reverse();
+    }
   }
 
   @override
   void dispose() {
-    _curve.dispose();
+    _fade.dispose();
+    _spring.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -185,16 +204,22 @@ class _TabTransitionState extends State<_TabTransition>
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      ignoring: !widget.active,
+      ignoring: !_active,
       child: ExcludeSemantics(
-        excluding: !widget.active,
+        excluding: !_active,
         child: TickerMode(
-          enabled: widget.active,
+          enabled: _active,
           child: FadeTransition(
-            opacity: _curve,
+            opacity: _fade,
             child: SlideTransition(
               position: _offset,
-              child: RepaintBoundary(child: widget.child),
+              child: RepaintBoundary(
+                child: StoreScope(
+                  store: context.readStore,
+                  active: _active,
+                  child: widget.child,
+                ),
+              ),
             ),
           ),
         ),

@@ -21,6 +21,10 @@ class FloatingNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return RepaintBoundary(child: _bar());
+  }
+
+  Widget _bar() {
     return Container(
       height: navBarHeight,
       padding: const EdgeInsets.all(7),
@@ -44,16 +48,18 @@ class FloatingNavBar extends StatelessWidget {
           final step = (constraints.maxWidth - circle) / (items.length - 1);
           return Stack(
             children: [
-              AnimatedPositioned(
-                duration: AppMotion.standard,
-                curve: Curves.easeOutBack,
-                left: step * index,
-                width: circle,
-                height: circle,
-                child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.accent,
+              // Counts in widths of the circle, and moves without a new layout.
+              AnimatedSlide(
+                duration: AppMotion.slow,
+                curve: AppMotion.bounce,
+                offset: Offset(step * index / circle, 0),
+                child: SizedBox.square(
+                  dimension: circle,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.accent,
+                    ),
                   ),
                 ),
               ),
