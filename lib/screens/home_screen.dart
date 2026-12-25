@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../backup/backup_reminder.dart';
 import '../data/app_store.dart';
 import '../data/month_record.dart';
 import '../theme/app_theme.dart';
@@ -322,6 +323,7 @@ class _MonthPage extends StatelessWidget {
             ),
           ),
         ],
+        if (month == context.savedStore.today) const BackupReminder(),
         const SizedBox(height: 20),
         // The white card sits inside the dark panel, sharing its lower corners.
         Container(

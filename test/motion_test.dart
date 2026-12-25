@@ -179,7 +179,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     await tester.tap(find.bySemanticsLabel('Settings').hitTestable());
     await tester.pumpAndSettle();
-    expect(find.text('Screen speed').hitTestable(), findsOneWidget);
+    expect(find.text('Currency').hitTestable(), findsOneWidget);
   });
 
   testWidgets('a removed entry closes smoothly and Undo opens it again', (

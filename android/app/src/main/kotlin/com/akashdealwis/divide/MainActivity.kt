@@ -7,12 +7,16 @@ import io.flutter.embedding.engine.FlutterEngine
 class MainActivity : FlutterActivity() {
     private var updateInstaller: UpdateInstaller? = null
     private var screenSpeed: ScreenSpeed? = null
+    private var backupFiles: BackupFiles? = null
+    private var phoneLock: PhoneLock? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         updateInstaller = UpdateInstaller(this, messenger)
         screenSpeed = ScreenSpeed(this, messenger)
+        backupFiles = BackupFiles(this, messenger)
+        phoneLock = PhoneLock(this, messenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -32,5 +36,7 @@ class MainActivity : FlutterActivity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         updateInstaller?.onActivityResult(requestCode)
+        backupFiles?.onActivityResult(requestCode, resultCode, data)
+        phoneLock?.onActivityResult(requestCode, resultCode)
     }
 }

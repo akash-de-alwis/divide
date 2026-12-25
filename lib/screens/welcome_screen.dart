@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../backup/backup_sheets.dart';
 import '../data/app_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_text_field.dart';
@@ -54,7 +55,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   };
 
   Widget _panel(BuildContext context) => switch (_step) {
-    0 => PrimaryButton(label: 'Start', onTap: () => _go(1)),
+    0 => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PrimaryButton(label: 'Start', onTap: () => _go(1)),
+        const SizedBox(height: 8),
+        PrimaryButton.quiet(
+          label: 'Restore a backup',
+          onTap: () => restoreFromBackup(context),
+        ),
+      ],
+    ),
     1 => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

@@ -131,6 +131,16 @@ class Settings extends Table {
   Set<Column> get primaryKey => {name};
 }
 
+/// Every row that is saved.
+typedef SavedData = ({
+  Map<String, String> settings,
+  List<MonthRow> months,
+  List<Income> incomes,
+  List<Divide> divides,
+  List<SubItem> subItems,
+  List<Entry> entries,
+});
+
 /// The app's only storage. To change a table: raise [schemaVersion], run
 /// `dart run drift_dev make-migrations`, and write the new migration step, so
 /// an update never deletes what the owner has saved.
@@ -153,6 +163,39 @@ class AppDatabase extends _$AppDatabase {
     ),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
+
+  Future<SavedData> readAll() async => (
+    settings: {
+      for (final row in await select(settings).get()) row.name: row.value,
+    },
+    months: await select(months).get(),
+    incomes: await select(incomes).get(),
+    divides: await select(divides).get(),
+    subItems: await select(subItems).get(),
+    entries: await select(entries).get(),
+  );
+
+  /// Puts [data] in the place of everything saved. When any of it is refused,
+  /// nothing changes at all.
+  Future<void> replaceAll(SavedData data) => transaction(() async {
+    // The other way round than the tables are listed, so rows that point at
+    // others go first.
+    for (final table in allTables.toList().reversed) {
+      await delete(table).go();
+    }
+    await batch((batch) {
+      batch
+        ..insertAll(settings, [
+          for (final MapEntry(:key, :value) in data.settings.entries)
+            SettingsCompanion.insert(name: key, value: value),
+        ])
+        ..insertAll(months, data.months)
+        ..insertAll(incomes, data.incomes)
+        ..insertAll(divides, data.divides)
+        ..insertAll(subItems, data.subItems)
+        ..insertAll(entries, data.entries);
+    });
+  });
 
   /// Adds the salary, or replaces it and keeps the day it was first added.
   Future<void> saveSalary(Month month, int cents, DateTime now) =>
@@ -323,6 +366,9 @@ class AppDatabase extends _$AppDatabase {
   /// Puts extra income back exactly as it was, after a change or removal.
   Future<void> restoreIncome(Income income) =>
       into(incomes).insertOnConflictUpdate(income.toCompanion(false));
+
+  Future<void> deleteSetting(String name) =>
+      (delete(settings)..where((row) => row.name.equals(name))).go();
 
   Future<void> saveSetting(String name, String value) => into(
     settings,

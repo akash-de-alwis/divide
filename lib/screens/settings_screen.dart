@@ -3,10 +3,13 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import '../app_version.dart';
+import '../backup/backup_sheets.dart';
 import '../data/app_store.dart';
+import '../lock/lock_row.dart';
 import '../theme/app_theme.dart';
 import '../update/app_updater.dart';
 import '../update/update_row.dart';
+import '../util/month.dart';
 import '../util/screen_speed.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cards.dart';
@@ -69,6 +72,32 @@ class SettingsScreen extends StatelessWidget {
                 showDivider: false,
                 onTap: () => showCurrencySheet(context),
               ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        AppCard.white(
+          child: Column(
+            children: [
+              const CardHeader(title: 'Your data'),
+              ListRow(
+                icon: Icons.cloud_upload_outlined,
+                title: 'Back up',
+                subtitle: switch (store.lastBackup) {
+                  final day? => 'Last: ${shortDay(day, store.todayDay)}',
+                  null => 'No backup yet',
+                },
+                trailing: _chevron,
+                onTap: () => showBackupSheet(context),
+              ),
+              ListRow(
+                icon: Icons.settings_backup_restore_rounded,
+                title: 'Restore a backup',
+                subtitle: 'From a file you saved before',
+                trailing: _chevron,
+                onTap: () => restoreFromBackup(context),
+              ),
+              const LockRow(),
             ],
           ),
         ),

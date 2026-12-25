@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/app_store.dart';
+import 'lock/lock_gate.dart';
 import 'screens/app_shell.dart';
 import 'screens/problem_screen.dart';
 import 'screens/settings_screen.dart';
@@ -28,7 +29,10 @@ class DivideApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StoreScope(store: store, child: _app());
+    return StoreScope(
+      store: store,
+      child: LockGate(child: _app()),
+    );
   }
 
   Widget _app() {
@@ -41,7 +45,7 @@ class DivideApp extends StatelessWidget {
         maxScaleFactor: 1.3,
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: appOverlayStyle,
-          child: child!,
+          child: LockCover(child: child!),
         ),
       ),
       home: _Start(updater: updater),

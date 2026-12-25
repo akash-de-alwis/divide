@@ -2,7 +2,7 @@
 
 An Android app that tracks how a monthly salary is divided and spent.
 
-It saves the salary and extra income of each month in a database on the phone. The salary can be divided into parts such as Food and Transport, with a built-in calculator. Recording spending comes in a later version.
+It saves the salary and extra income of each month in a database on the phone. The salary can be divided into parts such as Food and Transport, with a built-in calculator, and spending is recorded against those parts. Every month has a full report, everything can be backed up to a file, and the app can be locked with the phone's fingerprint or PIN.
 
 ## Install
 

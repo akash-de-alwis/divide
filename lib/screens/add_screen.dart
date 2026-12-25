@@ -103,6 +103,11 @@ class _AddScreenState extends State<AddScreen> {
       // The tab is kept while another month is chosen elsewhere.
       _moveTo(selected);
     }
+    // The divide was removed meanwhile, or replaced by restoring a backup.
+    if (_isNew && _choice?.divide != null && _divideOf(_choice) == null) {
+      _choice = null;
+      _isReturn = false;
+    }
     _selected = selected;
   }
 

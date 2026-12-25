@@ -43,6 +43,18 @@ The installed app reads the latest GitHub Release, so a release reaches the owne
 
 In-app updating lives in `lib/update/` and `UpdateInstaller.kt`. Test it on the emulator before changing it: a broken updater cannot repair itself.
 
+## Backup and app lock
+
+- A backup (`.divide`) is a copy of the SQLite database with its own `application_id`, so an old backup goes through the normal migrations. Never change that mark in `lib/data/backup.dart`. Restoring reads the file, then replaces every row in one transaction.
+- Settings that belong to the phone, such as the lock, are not restored.
+- The lock uses the phone's own fingerprint or PIN (`PhoneLock.kt`). DIVIDE must never have a PIN of its own: forgetting it would lose the data.
+- Android 11's file screen ignores `adb shell input tap` on files. Use Tab, the arrow keys and Enter.
+
+## Android developer verification
+
+- Google will ask for registered apps worldwide in 2027. The plan is a free limited distribution account in the Android Developer Console (up to 50 devices, no ID document), registered with the package ID and the SHA-256 fingerprint of the existing release key (`CERT_SHA256` in `release.yml`).
+- To prove ownership, Google gives a snippet for the assets folder of an APK signed with that key. Build that APK locally, never publish it.
+
 ## Motion
 
 - Use the durations and curves of `AppMotion` (150-350 ms). Never block taps while something moves, and respect the phone's reduce-motion setting.

@@ -6,6 +6,7 @@ import 'package:divide/app_version.dart';
 import 'package:divide/update/app_updater.dart';
 import 'package:divide/util/version.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers.dart';
@@ -249,6 +250,11 @@ void main() {
       updater.daily = null;
       await open(tester);
       await tester.tap(find.bySemanticsLabel('Settings').last);
+      await tester.pumpAndSettle();
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Check for updates')),
+        alignment: 0.3,
+      );
       await tester.pumpAndSettle();
       await tap(tester, 'Check for updates');
       expect(find.text('You have the newest version.'), findsOneWidget);

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A division sign. -->
+<!-- A division sign, for the app icon and the splash screen. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M36,49h36a5,5 0,0 1,0 10h-36a5,5 0,0 1,0 -10z" />
+        android:fillColor="@color/accent"
+        android:pathData="M38.5,48.5h31a5.5,5.5 0,0 1,0 11h-31a5.5,5.5 0,0 1,0 -11z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M47.5,37a6.5,6.5 0,1 1,13 0a6.5,6.5 0,1 1,-13 0z" />
+        android:fillColor="@color/accent"
+        android:pathData="M46.5,36a7.5,7.5 0,1 1,15 0a7.5,7.5 0,1 1,-15 0z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M47.5,71a6.5,6.5 0,1 1,13 0a6.5,6.5 0,1 1,-13 0z" />
+        android:fillColor="@color/accent"
+        android:pathData="M46.5,72a7.5,7.5 0,1 1,15 0a7.5,7.5 0,1 1,-15 0z" />
 </vector>

@@ -36,6 +36,8 @@ void main() {
     expect(compactMoney(99999999), '999.9k');
     expect(compactMoney(100000000), '1m');
     expect(compactMoney(125000000), '1.2m');
+    expect(compactMoney(99999999999), '999.9m');
+    expect(compactMoney(1250000000000), '12.5b');
   });
 
   test('percentages round to the nearest whole number', () {

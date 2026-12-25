@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart';
 
 import '../util/money.dart';
 import '../util/month.dart';
 import 'app_database.dart';
+import 'backup.dart';
 import 'divide_record.dart';
 import 'month_record.dart';
 
@@ -38,6 +41,41 @@ class AppStore extends ChangeNotifier {
   /// Null until the welcome screens are finished.
   String? get name => _settings['name'];
   String get currency => _settings['currency'] ?? defaultCurrency;
+
+  /// Whether the app asks for the phone's fingerprint or PIN.
+  bool get lockOn => _settings[_lock] != null;
+
+  static const _lock = 'lock';
+  static const _lastBackup = 'lastBackup';
+
+  /// The day from which Home may suggest a backup.
+  static const _nextReminder = 'nextBackupReminder';
+
+  /// The day of the newest backup, or null before the first.
+  DateTime? get lastBackup => _dayOf(_lastBackup);
+
+  /// Whether it is time to suggest a backup.
+  bool get backupDue {
+    if (!hasData) return false;
+    // Without a day, the app is older than backups are, so none was made yet.
+    final next = _dayOf(_nextReminder);
+    return next == null || !todayDay.isBefore(next);
+  }
+
+  DateTime? _dayOf(String setting) => switch (_settings[setting]) {
+    final day? => dayFromId(int.parse(day)),
+    null => null,
+  };
+
+  /// Whether any month has something in it.
+  bool get hasData => records.any((record) => !record.isEmpty);
+
+  /// How much is saved, for comparing it with a backup.
+  int get monthCount => records.where((record) => !record.isEmpty).length;
+  int get entryCount =>
+      records.fold(0, (sum, r) => sum + r.entries.length + r.incomes.length);
+
+  DateTime get now => _now();
 
   Month get today => _today;
   Month get selected => _selected;
@@ -118,12 +156,8 @@ class AppStore extends ChangeNotifier {
 
   Future<void> _read() async {
     final db = _db!;
-    final settings = await db.select(db.settings).get();
-    final months = await db.select(db.months).get();
-    final incomes = await db.select(db.incomes).get();
-    final divides = await db.select(db.divides).get();
-    final subItems = await db.select(db.subItems).get();
-    final entries = await db.select(db.entries).get();
+    final (:settings, :months, :incomes, :divides, :subItems, :entries) =
+        await db.readAll();
     incomes.sort((a, b) => b.id.compareTo(a.id));
     divides.sort((a, b) => a.position.compareTo(b.position));
     subItems.sort((a, b) => a.id.compareTo(b.id));
@@ -134,7 +168,7 @@ class AppStore extends ChangeNotifier {
       (byMonth[entry.month] ??= []).add(entry);
       if (entry.divide case final id?) (byDivide[id] ??= []).add(entry);
     }
-    _settings = {for (final row in settings) row.name: row.value};
+    _settings = settings;
     _records = {
       for (final row in months)
         Month.fromId(row.id): MonthRecord(
@@ -193,6 +227,8 @@ class AppStore extends ChangeNotifier {
             await db.saveSalary(month, salary, _now());
           }
           await db.saveSetting('name', name.trim());
+          // There is nothing worth a backup on the first days.
+          await db.saveSetting(_nextReminder, _inDays(7));
         });
         _selected = month ?? _selected;
       });
@@ -202,6 +238,60 @@ class AppStore extends ChangeNotifier {
 
   Future<void> saveCurrency(String symbol) =>
       _change((db) => db.saveSetting('currency', symbol.trim()));
+
+  Future<void> saveLock({required bool on}) => _change(
+    (db) => on ? db.saveSetting(_lock, 'on') : db.deleteSetting(_lock),
+  );
+
+  String _inDays(int days) {
+    final today = todayDay;
+    return '${dayId(DateTime(today.year, today.month, today.day + days))}';
+  }
+
+  String get _nextMonth {
+    final (today, next) = (todayDay, Month.of(todayDay) + 1);
+    final days = DateTime(next.year, next.month + 1, 0).day;
+    final day = today.day > days ? days : today.day;
+    return '${dayId(DateTime(next.year, next.month, day))}';
+  }
+
+  /// Everything saved, as the content of a backup file.
+  Future<Uint8List> makeBackup() => writeBackup(_db!, _now());
+
+  /// Remembers that a backup file is safe, and when to suggest the next.
+  Future<void> backupSaved() => _change((db) async {
+    await db.saveSetting(_lastBackup, '${dayId(todayDay)}');
+    await db.saveSetting(_nextReminder, _nextMonth);
+  });
+
+  /// Suggests a backup again in a week.
+  Future<void> remindLater() =>
+      _change((db) => db.saveSetting(_nextReminder, _inDays(7)));
+
+  /// Puts [backup] in the place of everything saved. Returns what undoes it.
+  Future<Future<void> Function()> restore(Backup backup) async {
+    late final SavedData before;
+    await _change((db) async {
+      before = await db.readAll();
+      await db.replaceAll((
+        settings: {
+          for (final MapEntry(:key, :value) in backup.data.settings.entries)
+            // The lock belongs to the phone, not to the data.
+            if (key != _lock) key: value,
+          _lock: ?before.settings[_lock],
+          _lastBackup: '${dayId(backup.made)}',
+          _nextReminder: _nextMonth,
+        },
+        months: backup.data.months,
+        incomes: backup.data.incomes,
+        divides: backup.data.divides,
+        subItems: backup.data.subItems,
+        entries: backup.data.entries,
+      ));
+      _selected = _today;
+    });
+    return () => _change((db) => db.replaceAll(before));
+  }
 
   /// Saves the salary and shows the month it belongs to.
   Future<void> saveSalary(Month month, int cents) => _change((db) async {

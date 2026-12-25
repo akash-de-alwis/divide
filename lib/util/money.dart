@@ -29,7 +29,11 @@ String formatMoney(int cents, String symbol, {bool showPlus = false}) {
 String compactMoney(int cents) {
   final units = cents ~/ 100;
   if (units < 1000) return '$units';
-  final (size, letter) = units < 1000000 ? (1000, 'k') : (1000000, 'm');
+  final (size, letter) = switch (units) {
+    < 1000000 => (1000, 'k'),
+    < 1000000000 => (1000000, 'm'),
+    _ => (1000000000, 'b'),
+  };
   final tenths = units * 10 ~/ size;
   return tenths % 10 == 0
       ? '${tenths ~/ 10}$letter'
