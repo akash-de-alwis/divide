@@ -1,5 +1,9 @@
 # What changed
 
+## 0.4.1
+
+- The Open button now opens DIVIDE after an update
+
 ## 0.4.0
 
 - Create divides such as Transport, Food and Savings, each with its own icon and colour.
