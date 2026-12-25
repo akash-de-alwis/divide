@@ -146,6 +146,7 @@ class _MonthDividesState extends State<_MonthDivides> {
           sliver: AnimatedItems(
             items: divides,
             keyOf: (divide) => divide.id,
+            startsEmpty: true,
             layout: (_, shown, builder) => SliverReorderableList(
               itemCount: shown.length,
               onReorderItem: (from, to) => _move(shown, from, to),

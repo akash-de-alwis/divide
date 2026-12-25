@@ -13,6 +13,7 @@ class AnimatedItems<T> extends StatefulWidget {
     required this.itemBuilder,
     this.frame,
     this.layout,
+    this.startsEmpty = false,
   });
 
   final List<T> items;
@@ -34,6 +35,11 @@ class AnimatedItems<T> extends StatefulWidget {
     NullableIndexedWidgetBuilder builder,
   )?
   layout;
+
+  /// Builds the items one frame after the list appears. Nobody sees it, because
+  /// they come in from nothing, and the screen around them starts moving sooner.
+  /// Not for a list that is already scrolled, which would lose its place.
+  final bool startsEmpty;
 
   @override
   State<AnimatedItems<T>> createState() => _AnimatedItemsState<T>();
@@ -79,11 +85,13 @@ class _AnimatedItemsState<T> extends State<AnimatedItems<T>>
   );
 
   /// Keys of the items coming in.
-  late Set<Object> _new = {for (final item in widget.items) widget.keyOf(item)};
+  late Set<Object> _new;
 
   /// Whether the new items also open up to their height.
   bool _opens = false;
   List<_Leaving<T>> _leaving = [];
+
+  late bool _isEmpty = widget.startsEmpty;
 
   @override
   void initState() {
@@ -96,15 +104,31 @@ class _AnimatedItemsState<T> extends State<AnimatedItems<T>>
         });
       }
     });
+    _new = _keys();
+    if (_isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fill());
+    } else {
+      _controller.forward();
+    }
+  }
+
+  void _fill() {
+    if (!mounted) return;
+    setState(() {
+      _isEmpty = false;
+      _new = _keys();
+    });
     _controller.forward();
   }
+
+  Set<Object> _keys() => {for (final item in widget.items) widget.keyOf(item)};
 
   @override
   void didUpdateWidget(AnimatedItems<T> old) {
     super.didUpdateWidget(old);
-    if (identical(old.items, widget.items)) return;
+    if (_isEmpty || identical(old.items, widget.items)) return;
     final before = {for (final item in old.items) old.keyOf(item)};
-    final now = {for (final item in widget.items) widget.keyOf(item)};
+    final now = _keys();
     final added = now.difference(before);
     final removed = before.difference(now);
     if (added.isEmpty && removed.isEmpty) return;
@@ -148,7 +172,7 @@ class _AnimatedItemsState<T> extends State<AnimatedItems<T>>
 
   @override
   Widget build(BuildContext context) {
-    final merged = _merged();
+    final merged = _isEmpty ? <(T, int, bool)>[] : _merged();
     if (widget.layout case final layout?) {
       return layout(context, [for (final (item, _, _) in merged) item], (
         context,

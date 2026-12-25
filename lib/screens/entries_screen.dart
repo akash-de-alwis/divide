@@ -258,6 +258,7 @@ class _EntriesScreenState extends State<EntriesScreen> {
           Expanded(
             child: AnimatedItems<_Row>(
               items: rows,
+              startsEmpty: true,
               keyOf: (row) => switch (row) {
                 _TopRow(:final month) => ('top', month.id),
                 _LineRow(:final line) => logKey(line),

@@ -123,6 +123,7 @@ class _Player {
       size.center(Offset.zero),
       Offset(0, dy),
       dy.abs() * 8,
+      frameInterval: const Duration(milliseconds: 4),
     );
     await _rest(700);
   }
@@ -198,6 +199,7 @@ class _Player {
         find.text('Salary').hitTestable().last,
         const Offset(0, 200),
         2000,
+        frameInterval: const Duration(milliseconds: 4),
       ),
     );
     await _step('open Entries', () => _tapText('See all'));

@@ -39,8 +39,16 @@ class _ReportScreenState extends State<ReportScreen> {
   /// The week that was tapped and its month, which it does not outlive.
   (Month, int)? _week;
 
+  final _scroll = ScrollController();
+
   /// True while the PDF is being made.
   bool _preparing = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   void _selectYear(int year) {
     final store = context.readStore;
@@ -116,6 +124,7 @@ class _ReportScreenState extends State<ReportScreen> {
         ),
         Expanded(
           child: CustomScrollView(
+            controller: _scroll,
             slivers: [
               if (used.isNotEmpty)
                 SliverPadding(
@@ -156,6 +165,7 @@ class _ReportScreenState extends State<ReportScreen> {
                           ),
                         ],
                   keyOf: (card) => card.runtimeType,
+                  startsEmpty: !_scroll.hasClients || _scroll.offset <= 0,
                   // Cards further down are only built when they come near.
                   layout: (_, shown, builder) => SliverList.builder(
                     itemCount: shown.length,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app_store.dart';
@@ -53,21 +54,41 @@ class _HomeScreenState extends State<HomeScreen> {
     _store.addListener(_followStore);
   }
 
+  /// Off while another tab is open.
+  ValueListenable<TickerModeData>? _shown;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TickerMode.getValuesNotifier(context);
+    if (shown == _shown) return;
+    _shown?.removeListener(_shownChanged);
+    _shown = shown..addListener(_shownChanged);
+  }
+
+  /// Catches up with the month chosen in another tab.
+  void _shownChanged() {
+    if (!_shown!.value.enabled) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _followStore(jump: true);
+    });
+  }
+
   @override
   void dispose() {
+    _shown?.removeListener(_shownChanged);
     _store.removeListener(_followStore);
     _pages.dispose();
     super.dispose();
   }
 
-  void _followStore() {
-    if (!_pages.hasClients) return;
+  void _followStore({bool jump = false}) {
+    // Building the page of another month is a lot of work for a hidden screen.
+    if (!_pages.hasClients || !_shown!.value.enabled) return;
     final page = _pageOf(_store.selected);
     if (page == (_target ?? _pages.page!.round())) return;
     final near = (page - _pages.page!).abs() <= 3;
-    if (near &&
-        !AppMotion.reduced(context) &&
-        TickerMode.getValuesNotifier(context).value.enabled) {
+    if (near && !jump && !AppMotion.reduced(context)) {
       _target = page;
       _pages.animateToPage(
         page,
