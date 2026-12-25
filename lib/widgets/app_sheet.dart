@@ -62,10 +62,6 @@ class AppSheet extends StatelessWidget {
   }
 }
 
-/// Says plainly that this version does not save anything yet.
-void showPreviewNote(BuildContext context) =>
-    showNote(context, 'Preview with sample data. Nothing is saved yet.');
-
 /// Shows a short message above the navigation bar.
 void showNote(BuildContext context, String message) {
   ScaffoldMessenger.of(context)

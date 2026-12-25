@@ -1,14 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/sample_data.dart';
+import '../data/app_store.dart';
+import '../data/month_record.dart';
 import '../theme/app_theme.dart';
-import '../util/money.dart';
+import '../util/month.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cards.dart';
 import '../widgets/list_row.dart';
 import '../widgets/money_text.dart';
-import '../widgets/pressable.dart';
+import '../widgets/month_stepper.dart';
 import 'app_tab.dart';
+import 'month_sheet.dart';
 import 'sheets.dart';
 
 String greetingFor(int hour) => switch (hour) {
@@ -17,75 +19,107 @@ String greetingFor(int hour) => switch (hour) {
   _ => 'Good evening,',
 };
 
-class HomeScreen extends StatelessWidget {
+/// One page per month, moved by swiping, the arrows or the month list.
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onOpenTab});
 
   final ValueChanged<AppTab> onOpenTab;
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late final AppStore _store = context.readStore;
+  late final _pages = PageController(initialPage: _pageOf(_store.selected));
+
+  /// The page an arrow or another screen is moving to, while it is moving.
+  int? _target;
+
+  static int _pageOf(Month month) => month.ordinal - Month.first.ordinal;
+  static Month _monthOf(int page) => Month.first + page;
+
+  @override
+  void initState() {
+    super.initState();
+    _store.addListener(_followStore);
+  }
+
+  @override
+  void dispose() {
+    _store.removeListener(_followStore);
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _followStore() {
+    if (!_pages.hasClients) return;
+    final page = _pageOf(_store.selected);
+    if (page == (_target ?? _pages.page!.round())) return;
+    final near = (page - _pages.page!).abs() <= 3;
+    if (near && TickerMode.getValuesNotifier(context).value.enabled) {
+      _target = page;
+      _pages.animateToPage(
+        page,
+        duration: AppMotion.standard,
+        curve: AppMotion.curve,
+      );
+    } else {
+      _target = null;
+      _pages.jumpToPage(page);
+    }
+  }
+
+  /// Pages passed on the way to [_target] are not a choice of the owner.
+  void _pageChanged(int page) {
+    if (_target == null) _store.select(_monthOf(page));
+  }
+
+  bool _scrollEnded(ScrollEndNotification end) {
+    if (end.depth == 0) {
+      _target = null;
+      _store.select(_monthOf(_pages.page!.round()));
+    }
+    return false;
+  }
+
+  Future<void> _chooseMonth() async {
+    final month = await showMonthSheet(context, _store.selected);
+    if (month != null) _store.select(month);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        MediaQuery.paddingOf(context).top + 8,
-        16,
-        navBarClearance(context),
-      ),
+    final store = context.store;
+    return Column(
       children: [
-        _Greeting(),
-        const SizedBox(height: 26),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Left to spend',
-                style: appText(15, color: AppColors.mutedOnDark),
-              ),
-              const SizedBox(height: 4),
-              BalanceText(cents: sampleSalary - sampleSpent),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: ActionPill(
-                icon: Icons.south_west_rounded,
-                label: 'Salary',
-                onTap: () => showSalarySheet(context),
-              ),
-            ),
-            Expanded(
-              child: ActionPill(
-                icon: Icons.north_east_rounded,
-                label: 'Spend',
-                onTap: () => onOpenTab(AppTab.add),
-              ),
-            ),
-            CircleIconButton(
-              icon: Icons.grid_view_rounded,
-              label: 'All divides',
-              size: 52,
-              onTap: () => onOpenTab(AppTab.divides),
-            ),
-          ],
-        ),
-        const SizedBox(height: 26),
-        // The white card sits inside the dark panel, sharing its lower corners.
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(AppRadius.card),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            MediaQuery.paddingOf(context).top + 8,
+            16,
+            0,
           ),
           child: Column(
             children: [
-              _DividesStrip(onOpen: () => onOpenTab(AppTab.divides)),
-              _RecentCard(onSeeAll: () => onOpenTab(AppTab.report)),
+              _Greeting(name: store.name ?? '', onChooseMonth: _chooseMonth),
+              const SizedBox(height: 16),
+              MonthStepper(month: store.selected, onChanged: store.select),
             ],
+          ),
+        ),
+        Expanded(
+          child: NotificationListener<ScrollEndNotification>(
+            onNotification: _scrollEnded,
+            child: PageView.builder(
+              controller: _pages,
+              itemCount: _pageOf(Month.last) + 1,
+              onPageChanged: _pageChanged,
+              itemBuilder: (_, page) => _MonthPage(
+                month: _monthOf(page),
+                onAddExtra: () => widget.onOpenTab(AppTab.add),
+              ),
+            ),
           ),
         ),
       ],
@@ -94,6 +128,11 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _Greeting extends StatelessWidget {
+  const _Greeting({required this.name, required this.onChooseMonth});
+
+  final String name;
+  final VoidCallback onChooseMonth;
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -115,7 +154,9 @@ class _Greeting extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                sampleMonth,
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: appText(
                   17,
                   weight: FontWeight.w600,
@@ -125,57 +166,103 @@ class _Greeting extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(width: 12),
         CircleIconButton(
           icon: Icons.calendar_today_rounded,
           label: 'Choose month',
-          onTap: () => showMonthSheet(context),
+          onTap: onChooseMonth,
         ),
       ],
     );
   }
 }
 
-class _DividesStrip extends StatelessWidget {
-  const _DividesStrip({required this.onOpen});
+class _MonthPage extends StatelessWidget {
+  const _MonthPage({required this.month, required this.onAddExtra});
 
-  final VoidCallback onOpen;
+  final Month month;
+  final VoidCallback onAddExtra;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final record = context.store.record(month);
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 22, 16, navBarClearance(context)),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-          child: Text(
-            'Your divides',
-            style: appText(16, weight: FontWeight.w600, color: AppColors.white),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Total income',
+                style: appText(15, color: AppColors.mutedOnDark),
+              ),
+              const SizedBox(height: 4),
+              BalanceText(cents: record.total),
+            ],
           ),
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(10, 0, 10, 18),
-          child: Row(
-            children: [
-              for (final divide in sampleDivides)
-                Pressable(
-                  onTap: onOpen,
-                  child: SizedBox(
-                    width: 74,
-                    child: Column(
-                      children: [
-                        _SpentRing(divide: divide),
-                        const SizedBox(height: 8),
-                        Text(
-                          divide.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: appText(12.5, color: AppColors.white),
-                        ),
-                      ],
+        const SizedBox(height: 20),
+        AnimatedSize(
+          duration: AppMotion.standard,
+          curve: AppMotion.curve,
+          alignment: Alignment.topCenter,
+          child: record.salary == null
+              ? _AddSalaryCard(month: month)
+              : Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: ActionPill(
+                        icon: Icons.edit_rounded,
+                        label: 'Edit salary',
+                        onTap: () => showSalarySheet(context, month),
+                      ),
                     ),
-                  ),
+                    Expanded(
+                      child: ActionPill(
+                        icon: Icons.add_rounded,
+                        label: 'Add extra',
+                        onTap: onAddExtra,
+                      ),
+                    ),
+                  ],
                 ),
+        ),
+        const SizedBox(height: 20),
+        // The white card sits inside the dark panel, sharing its lower corners.
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+          ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Expanded(
+                      child: _Figure(
+                        label: 'Salary',
+                        value: switch (record.salary) {
+                          final salary? => context.money(salary),
+                          null => 'Not added yet',
+                        },
+                      ),
+                    ),
+                    Expanded(
+                      child: _Figure(
+                        label: 'Extra income',
+                        value: context.money(record.extra),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _EntriesCard(record: record, onAddExtra: onAddExtra),
             ],
           ),
         ),
@@ -184,42 +271,50 @@ class _DividesStrip extends StatelessWidget {
   }
 }
 
-/// Divide icon inside a ring showing how much of it is spent.
-class _SpentRing extends StatelessWidget {
-  const _SpentRing({required this.divide});
+/// Shown until the month has a salary, on whatever day that is.
+class _AddSalaryCard extends StatelessWidget {
+  const _AddSalaryCard({required this.month});
 
-  final Divide divide;
+  final Month month;
 
   @override
   Widget build(BuildContext context) {
-    final percent = percentOf(divide.spent, divide.planned);
-    return SizedBox.square(
-      dimension: 56,
-      child: Stack(
-        fit: StackFit.expand,
+    final thisMonth = month == context.store.today;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: percent / 100),
-            duration: AppMotion.slow,
-            curve: AppMotion.curve,
-            builder: (context, value, _) => CircularProgressIndicator(
-              value: value,
-              strokeWidth: 3,
-              strokeAlign: CircularProgressIndicator.strokeAlignInside,
-              strokeCap: StrokeCap.round,
-              color: AppColors.accent,
-              backgroundColor: AppColors.cardRaised,
-              semanticsLabel: '${divide.name} spent',
-            ),
+          Row(
+            children: [
+              const IconCircle(
+                icon: Icons.payments_outlined,
+                background: AppColors.cardRaised,
+                foreground: AppColors.white,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  thisMonth
+                      ? "Add this month's salary"
+                      : "Add ${month.name}'s salary",
+                  style: appText(
+                    17,
+                    weight: FontWeight.w600,
+                    color: AppColors.white,
+                  ),
+                ),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(6),
-            child: IconCircle(
-              icon: divide.icon,
-              size: 44,
-              background: AppColors.cardRaised,
-              foreground: AppColors.white,
-            ),
+          const SizedBox(height: 12),
+          Text(
+            'Any day is fine. Add it whenever it arrives.',
+            style: appText(14, color: AppColors.mutedOnDark, height: 1.4),
+          ),
+          const SizedBox(height: 16),
+          PrimaryButton(
+            label: 'Add salary',
+            onTap: () => showSalarySheet(context, month),
           ),
         ],
       ),
@@ -227,37 +322,84 @@ class _SpentRing extends StatelessWidget {
   }
 }
 
-class _RecentCard extends StatelessWidget {
-  const _RecentCard({required this.onSeeAll});
+class _Figure extends StatelessWidget {
+  const _Figure({required this.label, required this.value});
 
-  final VoidCallback onSeeAll;
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: appText(13, color: AppColors.mutedOnDark)),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: appText(16, weight: FontWeight.w600, color: AppColors.white),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EntriesCard extends StatelessWidget {
+  const _EntriesCard({required this.record, required this.onAddExtra});
+
+  final MonthRecord record;
+  final VoidCallback onAddExtra;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = [
+      for (final income in record.incomes)
+        ListRow(
+          icon: Icons.add_card_rounded,
+          title: income.note.isEmpty ? 'Extra income' : income.note,
+          subtitle: formatDay(income.addedAt.toLocal()),
+          value: context.money(income.cents, showPlus: true),
+          onTap: () => showIncomeSheet(context, income),
+        ),
+      if (record.salary case final salary?)
+        ListRow(
+          icon: Icons.payments_outlined,
+          title: 'Salary',
+          subtitle: formatDay(record.salaryAddedAt!),
+          value: context.money(salary, showPlus: true),
+          showDivider: false,
+          onTap: () => showSalarySheet(context, record.month),
+        ),
+    ];
     return AppCard.white(
       child: Column(
         children: [
           CardHeader(
-            title: 'Recent activity',
-            trailing: Pressable(
-              onTap: onSeeAll,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(
-                  'See all',
-                  style: appText(14, color: AppColors.mutedOnLight),
-                ),
-              ),
-            ),
+            title: 'Income',
+            // With a salary, the orange button above does this.
+            trailing: record.salary == null
+                ? OutlinePill(
+                    icon: Icons.add_rounded,
+                    label: 'Add extra',
+                    onTap: onAddExtra,
+                  )
+                : null,
           ),
-          for (final (i, item) in sampleActivity.indexed)
-            ListRow(
-              icon: item.icon,
-              title: item.title,
-              subtitle: item.when,
-              value: formatMoney(item.cents, showPlus: true),
-              showDivider: i < sampleActivity.length - 1,
-            ),
+          const SizedBox(height: 4),
+          if (rows.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text(
+                'Nothing added for ${record.month.label} yet.',
+                textAlign: TextAlign.center,
+                style: appText(14, color: AppColors.mutedOnLight),
+              ),
+            )
+          else
+            ...rows,
         ],
       ),
     );

@@ -2,12 +2,27 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../data/sample_data.dart';
+import '../data/app_store.dart';
 import '../theme/app_theme.dart';
 import '../util/money.dart';
 import 'pressable.dart';
 
-/// Thin rounded bars comparing salary (orange) and spending (black).
+/// One column of the chart. [part] is the share of [total] drawn in black.
+class ChartBar {
+  const ChartBar({
+    required this.short,
+    required this.long,
+    required this.total,
+    required this.part,
+  });
+
+  final String short;
+  final String long;
+  final int total;
+  final int part;
+}
+
+/// Thin rounded bars with a total (orange) and a part of it (black).
 /// Tapping a bar moves the detail box above it.
 class BarChart extends StatelessWidget {
   const BarChart({
@@ -15,13 +30,15 @@ class BarChart extends StatelessWidget {
     required this.data,
     required this.selected,
     required this.onSelect,
-    required this.incomeLabel,
+    required this.totalLabel,
+    required this.partLabel,
   });
 
-  final List<PeriodTotals> data;
+  final List<ChartBar> data;
   final int selected;
   final ValueChanged<int> onSelect;
-  final String incomeLabel;
+  final String totalLabel;
+  final String partLabel;
 
   static const _tooltipWidth = 190.0;
   static const _tooltipHeight = 78.0;
@@ -41,9 +58,7 @@ class BarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final max = _axisMax(
-      data.fold(0, (m, p) => math.max(m, math.max(p.salary, p.spent))),
-    );
+    final max = _axisMax(data.fold(0, (m, bar) => math.max(m, bar.total)));
     return MediaQuery.withNoTextScaling(
       child: Column(
         children: [
@@ -92,7 +107,11 @@ class BarChart extends StatelessWidget {
                                   period: period,
                                   max: max,
                                   grow: grow,
-                                  incomeLabel: incomeLabel,
+                                  semanticLabel:
+                                      '${period.long}, $totalLabel '
+                                      '${context.money(period.total)}, '
+                                      '$partLabel '
+                                      '${context.money(period.part)}',
                                   selected: i == selected,
                                   onTap: () => onSelect(i),
                                 ),
@@ -119,9 +138,9 @@ class BarChart extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _Legend(color: AppColors.accent, label: incomeLabel),
+              _Legend(color: AppColors.accent, label: totalLabel),
               const SizedBox(width: 24),
-              const _Legend(color: AppColors.ink, label: 'Spent'),
+              _Legend(color: AppColors.ink, label: partLabel),
             ],
           ),
         ],
@@ -135,15 +154,15 @@ class _BarColumn extends StatelessWidget {
     required this.period,
     required this.max,
     required this.grow,
-    required this.incomeLabel,
+    required this.semanticLabel,
     required this.selected,
     required this.onTap,
   });
 
-  final PeriodTotals period;
+  final ChartBar period;
   final int max;
   final double grow;
-  final String incomeLabel;
+  final String semanticLabel;
   final bool selected;
   final VoidCallback onTap;
 
@@ -162,18 +181,14 @@ class _BarColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final salary = _bar(period.salary, AppColors.accent);
-    final spent = _bar(period.spent, AppColors.ink);
-    // The shorter bar goes in front, so overspending stays visible.
-    final bars = period.spent > period.salary
-        ? [spent, salary]
-        : [salary, spent];
+    final bars = [
+      _bar(period.total, AppColors.accent),
+      _bar(period.part, AppColors.ink),
+    ];
     return Pressable(
       onTap: onTap,
       selected: selected,
-      label:
-          '${period.long}, $incomeLabel ${formatMoney(period.salary)}, '
-          'spent ${formatMoney(period.spent)}',
+      label: semanticLabel,
       child: ExcludeSemantics(
         child: Column(
           children: [
@@ -213,14 +228,14 @@ class _BarColumn extends StatelessWidget {
 class _Tooltip extends StatelessWidget {
   const _Tooltip({required this.period});
 
-  final PeriodTotals period;
+  final ChartBar period;
 
-  Widget _line(Color dot, int cents) => Row(
+  Widget _line(Color dot, String amount) => Row(
     children: [
       _Dot(color: dot, size: 7),
       const SizedBox(width: 7),
       Text(
-        formatMoney(cents),
+        amount,
         style: appText(13, weight: FontWeight.w700, color: AppColors.ink),
       ),
     ],
@@ -228,7 +243,6 @@ class _Tooltip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final percent = percentOf(period.spent, period.salary);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
@@ -246,28 +260,14 @@ class _Tooltip extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  period.long,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: appText(11.5, color: AppColors.mutedOnLight),
-                ),
-              ),
-              Text(
-                '$percent% used',
-                style: appText(
-                  11.5,
-                  weight: FontWeight.w600,
-                  color: AppColors.ink,
-                ),
-              ),
-            ],
+          Text(
+            period.long,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: appText(11.5, color: AppColors.mutedOnLight),
           ),
-          _line(AppColors.accent, period.salary),
-          _line(AppColors.ink, period.spent),
+          _line(AppColors.accent, context.money(period.total)),
+          _line(AppColors.ink, context.money(period.part)),
         ],
       ),
     );

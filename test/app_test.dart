@@ -1,16 +1,48 @@
 import 'dart:io';
 
 import 'package:divide/app_version.dart';
-import 'package:divide/main.dart';
+import 'package:divide/data/app_database.dart';
+import 'package:divide/data/app_store.dart';
 import 'package:divide/theme/app_theme.dart';
+import 'package:divide/util/month.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers.dart';
 
-Future<void> openTab(WidgetTester tester, String label) async {
-  await tester.tap(find.bySemanticsLabel(label).last);
+const november = Month(2026, 11);
+const december = Month(2026, 12);
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  final target = find.text(text).hitTestable().last;
+  await tester.tap(target);
   await tester.pumpAndSettle();
+}
+
+Future<void> tapLabel(WidgetTester tester, String label) async {
+  await tester.tap(find.bySemanticsLabel(label).hitTestable().last);
+  await tester.pumpAndSettle();
+}
+
+Future<void> typeAmount(WidgetTester tester, String keys) async {
+  for (final key in keys.split('')) {
+    await tester.tap(find.widgetWithText(GestureDetector, key).hitTestable());
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
+/// Text as shown, where the symbol is followed by an unbreakable space.
+Finder money(String text) => find.text(text.replaceAll('Rs ', 'Rs\u00A0'));
+
+void usePhone(WidgetTester tester, Size size, double textScale) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  tester.view.padding = const FakeViewPadding(top: 28, bottom: 24);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
 }
 
 void main() {
@@ -27,61 +59,265 @@ void main() {
     (const Size(360, 740), 1.0),
     (const Size(412, 915), 1.3),
   ]) {
-    testWidgets('every tab fits a ${size.width}x${size.height} phone', (
-      tester,
-    ) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      tester.view.padding = const FakeViewPadding(top: 28, bottom: 24);
-      tester.platformDispatcher.textScaleFactorTestValue = textScale;
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final name = '${size.width}x${size.height}';
 
-      await tester.pumpWidget(DivideApp(updater: FakeUpdater()));
-      await tester.pumpAndSettle();
-      for (final tab in ['Report', 'Add', 'Divides', 'Settings', 'Home']) {
-        await openTab(tester, tab);
+    testWidgets('every tab and sheet fits a $name phone', (tester) async {
+      usePhone(tester, size, textScale);
+      final store = await openStore();
+      await store.saveName('A very long name that goes on');
+      await startApp(tester, store: store);
+      Future<void> visitTabs() async {
+        for (final tab in ['Report', 'Add', 'Divides', 'Settings', 'Home']) {
+          await tapLabel(tester, tab);
+        }
       }
-      await tester.tap(find.text('Salary').first);
+
+      await visitTabs();
+      // The largest amount that can be typed.
+      await store.saveSalary(const Month(2026, 9), 99999999999);
+      await store.addIncome(
+        const Month(2026, 9),
+        99999999999,
+        'A note that is as long as the app allows a note to be, 60 c',
+      );
       await tester.pumpAndSettle();
+      await visitTabs();
+      await tapText(tester, 'Edit salary');
       expect(find.text('Save salary'), findsOneWidget);
+      await tapText(tester, 'September 2026');
+      expect(find.text('Choose a month'), findsOneWidget);
+      await tapText(tester, 'Nov');
+      Navigator.of(tester.element(find.text('Save salary'))).pop();
+      await tester.pumpAndSettle();
+      await tapLabel(tester, 'Report');
+      await tapLabel(tester, 'Years');
+    });
+
+    testWidgets('the welcome screens fit a $name phone', (tester) async {
+      usePhone(tester, size, textScale);
+      final store = await startApp(tester, store: await openStore(name: null));
+      await tapText(tester, 'Start');
+      tester.view.viewInsets = FakeViewPadding(bottom: size.height * 0.4);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Nimal');
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Continue');
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('I will add it later'));
+      await tapText(tester, 'I will add it later');
+      expect(store.name, 'Nimal');
+      expect(find.text("Add this month's salary"), findsOneWidget);
     });
   }
 
-  testWidgets('typing on the keypad shows the amount', (tester) async {
-    await tester.pumpWidget(DivideApp(updater: FakeUpdater()));
+  testWidgets('the welcome saves the name and salary for the chosen month', (
+    tester,
+  ) async {
+    final store = await startApp(tester, store: await openStore(name: null));
+    await tapText(tester, 'Start');
+    await tester.enterText(find.byType(TextField), ' Nimal ');
     await tester.pumpAndSettle();
-    await openTab(tester, 'Add');
-    for (final key in ['1', '2', '5', '0']) {
-      await tester.tap(find.widgetWithText(GestureDetector, key));
-      await tester.pump();
+    await tapText(tester, 'Continue');
+    await tapLabel(tester, 'Month before');
+    await tester.ensureVisible(find.text('Save and open DIVIDE'));
+    await typeAmount(tester, '150000');
+    await tapText(tester, 'Save and open DIVIDE');
+    expect(store.name, 'Nimal');
+    expect(store.record(november).salary, 15000000);
+    expect(store.record(december).salary, isNull);
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(money('Rs 150,000.00'), findsWidgets);
+  });
+
+  testWidgets('back goes through the welcome screens', (tester) async {
+    await startApp(tester, store: await openStore(name: null));
+    await tapText(tester, 'Start');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome to DIVIDE'), findsOneWidget);
+  });
+
+  testWidgets('a salary can be added, then edited', (tester) async {
+    final store = await startApp(tester);
+    expect(find.text("Add this month's salary"), findsOneWidget);
+    await tapText(tester, 'Add salary');
+    await typeAmount(tester, '1000.5');
+    await tapText(tester, 'Save salary');
+    expect(store.record(december).salary, 100050);
+    expect(find.text("Add this month's salary"), findsNothing);
+    expect(money('Rs 1,000.50'), findsWidgets);
+
+    await tapText(tester, 'Edit salary');
+    await tapLabel(tester, 'Delete last digit');
+    expect(money('Rs 1,000.5'), findsOneWidget);
+    await tester.longPress(find.bySemanticsLabel('Delete last digit'));
+    await tester.pumpAndSettle();
+    await typeAmount(tester, '2000');
+    expect(money('Replaces Rs 1,000.50'), findsOneWidget);
+    await tapText(tester, 'Save salary');
+    expect(store.record(december).total, 200000);
+    expect(money('+Rs 2,000.00'), findsOneWidget);
+  });
+
+  testWidgets('screen readers can press the button inside a card', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await startApp(tester);
+    expect(
+      tester.getSemantics(find.text('Add salary')),
+      isSemantics(label: 'Add salary', isButton: true, hasTapAction: true),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a typed salary moves with the chosen month', (tester) async {
+    final store = await startApp(tester);
+    await tapText(tester, 'Add salary');
+    await typeAmount(tester, '900');
+    await tapLabel(tester, 'Month after');
+    await tapText(tester, 'Save salary');
+    expect(store.record(const Month(2027, 1)).salary, 90000);
+    expect(store.record(december).salary, isNull);
+    expect(find.text('January 2027').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('removing asks for a second tap', (tester) async {
+    final store = await openStore();
+    await store.saveSalary(december, 100);
+    await startApp(tester, store: store);
+    await tapText(tester, 'Edit salary');
+    await tester.ensureVisible(find.text('Remove this salary'));
+    await tapText(tester, 'Remove this salary');
+    expect(store.record(december).salary, 100);
+    await tapText(tester, 'Tap again to remove');
+    expect(store.record(december).salary, isNull);
+    expect(find.text("Add this month's salary"), findsOneWidget);
+  });
+
+  testWidgets('swiping, arrows and the list move between months', (
+    tester,
+  ) async {
+    final store = await startApp(tester);
+    await tester.fling(find.byType(PageView), const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(store.selected, november);
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text("Add November's salary"), findsOneWidget);
+
+    // Fast taps must all count, even while the page is still moving.
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.bySemanticsLabel('Month after').hitTestable());
+      await tester.pump(const Duration(milliseconds: 60));
     }
     await tester.pumpAndSettle();
-    expect(find.text(r'$1,250'), findsOneWidget);
+    expect(store.selected, const Month(2027, 2));
+    expect(find.text("Add February's salary"), findsOneWidget);
+
+    await tapLabel(tester, 'Choose month');
+    await tapLabel(tester, 'Year before');
+    await tapText(tester, 'Mar');
+    expect(store.selected, const Month(2026, 3));
+    expect(find.text("Add March's salary"), findsOneWidget);
+  });
+
+  testWidgets('extra income is added, changed and removed', (tester) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await startApp(tester);
+    await tapLabel(tester, 'Add');
+    await typeAmount(tester, '1250');
+    expect(money('Rs 1,250'), findsOneWidget);
+    await tapText(tester, 'Add a note');
+    await tester.enterText(find.byType(TextField), 'Bonus');
+    await tapText(tester, 'Use this note');
+    await tapText(tester, 'Add extra income');
+    expect(store.record(december).total, 125000);
+    expect(find.text('Bonus').hitTestable(), findsOneWidget);
+
+    await tapText(tester, 'Bonus');
+    await typeAmount(tester, '0');
+    await tapText(tester, 'Save changes');
+    expect(store.record(december).total, 1250000);
+    await tapText(tester, 'Bonus');
+    await tester.ensureVisible(find.text('Remove this income'));
+    await tapText(tester, 'Remove this income');
+    await tapText(tester, 'Tap again to remove');
+    expect(store.record(december).total, 0);
+  });
+
+  testWidgets('the currency symbol changes everywhere', (tester) async {
+    final store = await openStore();
+    await store.saveSalary(december, 100000);
+    await startApp(tester, store: store);
+    await tapLabel(tester, 'Settings');
+    await tapText(tester, 'Currency');
+    await tapText(tester, '€');
+    await tapText(tester, 'Save symbol');
+    await tapLabel(tester, 'Home');
+    expect(find.text('+€1,000.00'), findsOneWidget);
+    expect(find.textContaining('Rs'), findsNothing);
   });
 
   testWidgets('chart bars stand on the same line, sized by amount', (
     tester,
   ) async {
-    await tester.pumpWidget(DivideApp(updater: FakeUpdater()));
-    await tester.pumpAndSettle();
-    await openTab(tester, 'Report');
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.saveSalary(november, 300000);
+    await store.saveSalary(december, 300000);
+    await store.addIncome(december, 100000, '');
+    await startApp(tester, store: store);
+    await tapLabel(tester, 'Report');
     Rect bar(String month, Color color) =>
         tester.getRect(find.byKey(ValueKey((month, color))));
-    final salary = bar('Dec', AppColors.accent);
-    final spent = bar('Dec', AppColors.ink);
-    expect(spent.bottom, closeTo(salary.bottom, 0.01));
-    expect(bar('Mar', AppColors.accent).bottom, closeTo(salary.bottom, 0.01));
-    expect(spent.height / salary.height, closeTo(398697 / 485000, 0.001));
+    final total = bar('Dec', AppColors.accent);
+    final extra = bar('Dec', AppColors.ink);
+    expect(extra.bottom, closeTo(total.bottom, 0.01));
+    expect(bar('Nov', AppColors.accent).bottom, closeTo(total.bottom, 0.01));
+    expect(extra.height / total.height, closeTo(0.25, 0.001));
+    expect(money('+Rs 1,000.00').hitTestable(), findsOneWidget);
+
+    // Tapping a bar also moves Home to that month.
+    await tester.tap(find.text('Nov'));
+    await tester.pumpAndSettle();
+    await tapLabel(tester, 'Home');
+    expect(store.selected, november);
+    expect(find.text('November 2026').hitTestable(), findsOneWidget);
+    expect(money('+Rs 3,000.00').hitTestable(), findsOneWidget);
   });
 
   testWidgets('the phone back button returns to Home', (tester) async {
-    await tester.pumpWidget(DivideApp(updater: FakeUpdater()));
-    await tester.pumpAndSettle();
-    await openTab(tester, 'Settings');
-    expect(find.text('Left to spend').hitTestable(), findsNothing);
+    await startApp(tester);
+    await tapLabel(tester, 'Settings');
+    expect(find.text('Total income').hitTestable(), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Left to spend').hitTestable(), findsOneWidget);
+    expect(find.text('Total income').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('an update can still be installed when the data does not open', (
+    tester,
+  ) async {
+    final old = FlutterError.onError;
+    FlutterError.onError = (_) {};
+    var broken = true;
+    final store = AppStore(
+      open: () {
+        if (broken) throw const FileSystemException('Locked');
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+        return db;
+      },
+    );
+    await store.load();
+    FlutterError.onError = old;
+    final updater = FakeUpdater();
+    await startApp(tester, store: store, updater: updater);
+    await tapText(tester, 'Check for updates');
+    expect(find.text('You have the newest version.'), findsOneWidget);
+    broken = false;
+    await tapText(tester, 'Try again');
+    expect(find.text('Welcome to DIVIDE'), findsOneWidget);
   });
 }

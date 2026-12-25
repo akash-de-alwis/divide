@@ -2,7 +2,7 @@
 
 An Android app that tracks how a monthly salary is divided and spent.
 
-The current version is a design preview. It shows sample data and does not save anything yet.
+It saves the salary and extra income of each month in a database on the phone. Dividing the salary and recording spending come in later versions.
 
 ## Install
 

@@ -65,9 +65,20 @@ class ListRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           if (value case final value?)
-            Text(
-              value,
-              style: appText(15, weight: FontWeight.w700, color: AppColors.ink),
+            // Very large amounts shrink instead of pushing out the title.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 140),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  style: appText(
+                    15,
+                    weight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
             ),
           ?trailing,
         ],

@@ -1,32 +1,39 @@
 /// Money helpers. Amounts are always whole cents (integers), never decimals.
 library;
 
-const currencySymbol = r'$';
+/// The symbol as written before an amount: "Rs 100" with a space that never
+/// breaks onto a new line, but "$100" without one.
+String _prefix(String symbol) =>
+    RegExp(r'[\p{L}\p{M}.]$', unicode: true).hasMatch(symbol)
+    ? '$symbol\u00A0'
+    : symbol;
 
 /// The two halves of a formatted amount, so the cents can be drawn dimmed.
-({String whole, String cents}) splitMoney(int cents) {
+({String whole, String cents}) splitMoney(int cents, String symbol) {
   final abs = cents.abs();
   final sign = cents < 0 ? '−' : '';
   return (
-    whole: '$sign$currencySymbol${_group('${abs ~/ 100}')}',
+    whole: '$sign${_prefix(symbol)}${_group('${abs ~/ 100}')}',
     cents: '.${(abs % 100).toString().padLeft(2, '0')}',
   );
 }
 
-String formatMoney(int cents, {bool showPlus = false}) {
-  final parts = splitMoney(cents);
+String formatMoney(int cents, String symbol, {bool showPlus = false}) {
+  final parts = splitMoney(cents, symbol);
   final plus = showPlus && cents > 0 ? '+' : '';
   return '$plus${parts.whole}${parts.cents}';
 }
 
-/// Formats an axis label, for example 450000 cents as "4.5k".
+/// Shortens an amount for small spaces, for example 450000 cents as "4.5k"
+/// and 120000000 cents as "1.2m". Extra digits are dropped, not rounded.
 String compactMoney(int cents) {
   final units = cents ~/ 100;
   if (units < 1000) return '$units';
-  final tenths = units ~/ 100;
+  final (size, letter) = units < 1000000 ? (1000, 'k') : (1000000, 'm');
+  final tenths = units * 10 ~/ size;
   return tenths % 10 == 0
-      ? '${tenths ~/ 10}k'
-      : '${tenths ~/ 10}.${tenths % 10}k';
+      ? '${tenths ~/ 10}$letter'
+      : '${tenths ~/ 10}.${tenths % 10}$letter';
 }
 
 /// Whole percentage of [part] in [total], or 0 when there is no total.
@@ -70,10 +77,10 @@ class AmountEntry {
     return int.parse(parts[0]) * 100 + int.parse(fraction.padRight(2, '0'));
   }
 
-  String get display {
+  String display(String symbol) {
     final parts = text.split('.');
     final whole = _group(parts[0].isEmpty ? '0' : parts[0]);
-    return '$currencySymbol$whole${parts.length > 1 ? '.${parts[1]}' : ''}';
+    return '${_prefix(symbol)}$whole${parts.length > 1 ? '.${parts[1]}' : ''}';
   }
 
   /// Adds a digit or "."; keys that would make an invalid amount are ignored.

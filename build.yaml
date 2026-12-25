@@ -1,0 +1,9 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Dates are saved as readable text with their time zone.
+          store_date_time_values_as_text: true
+          databases:
+            app_database: lib/data/app_database.dart

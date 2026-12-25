@@ -108,6 +108,70 @@ class PrimaryButton extends StatelessWidget {
   }
 }
 
+/// Main button that saves something. It ignores taps while saving, so nothing
+/// is saved twice, and says so when saving did not work.
+class SaveButton extends StatefulWidget {
+  const SaveButton({super.key, required this.label, required this.onSave});
+
+  final String label;
+
+  /// Null shows the button as unavailable.
+  final Future<void> Function()? onSave;
+
+  @override
+  State<SaveButton> createState() => _SaveButtonState();
+}
+
+class _SaveButtonState extends State<SaveButton> {
+  bool _busy = false;
+  bool _failed = false;
+
+  Future<void> _save() async {
+    if (_busy) return;
+    _busy = true;
+    var failed = false;
+    try {
+      await widget.onSave!();
+    } on Object catch (error, stack) {
+      failed = true;
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stack, library: 'divide'),
+      );
+    }
+    _busy = false;
+    if (mounted) setState(() => _failed = failed);
+  }
+
+  @override
+  Widget build(BuildContext context) => PrimaryButton(
+    label: _failed ? 'Not saved. Tap to try again' : widget.label,
+    onTap: widget.onSave == null ? null : _save,
+  );
+}
+
+/// Quiet button that asks for a second tap before it removes something.
+class RemoveButton extends StatefulWidget {
+  const RemoveButton({super.key, required this.label, required this.onRemove});
+
+  final String label;
+  final Future<void> Function() onRemove;
+
+  @override
+  State<RemoveButton> createState() => _RemoveButtonState();
+}
+
+class _RemoveButtonState extends State<RemoveButton> {
+  bool _asked = false;
+
+  @override
+  Widget build(BuildContext context) => _asked
+      ? SaveButton(label: 'Tap again to remove', onSave: widget.onRemove)
+      : PrimaryButton.quiet(
+          label: widget.label,
+          onTap: () => setState(() => _asked = true),
+        );
+}
+
 /// Thin outlined pill for secondary actions on white cards.
 class OutlinePill extends StatelessWidget {
   const OutlinePill({
@@ -155,12 +219,16 @@ class CircleIconButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.size = 48,
+    this.onLight = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final double size;
+
+  /// Whether the button sits on a white card or sheet.
+  final bool onLight;
 
   @override
   Widget build(BuildContext context) {
@@ -170,11 +238,15 @@ class CircleIconButton extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: AppColors.cardRaised,
+          color: onLight ? AppColors.tile : AppColors.cardRaised,
         ),
-        child: Icon(icon, size: 22, color: AppColors.white),
+        child: Icon(
+          icon,
+          size: 22,
+          color: onLight ? AppColors.ink : AppColors.white,
+        ),
       ),
     );
   }

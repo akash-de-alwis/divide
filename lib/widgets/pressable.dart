@@ -8,12 +8,14 @@ class Pressable extends StatefulWidget {
     super.key,
     required this.onTap,
     required this.child,
+    this.onLongPress,
     this.label,
     this.selected,
     this.pressedScale = 0.95,
   });
 
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final Widget child;
 
   /// Spoken by screen readers; needed when the child has no text.
@@ -35,12 +37,15 @@ class _PressableState extends State<Pressable> {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      // Keeps the button separate from the text around it.
+      container: true,
       button: true,
       label: widget.label,
       selected: widget.selected,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
+        onLongPress: widget.onLongPress,
         onTapDown: widget.onTap == null ? null : (_) => _setDown(true),
         onTapUp: (_) => _setDown(false),
         onTapCancel: () => _setDown(false),

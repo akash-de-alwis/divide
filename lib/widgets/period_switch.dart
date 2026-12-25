@@ -3,14 +3,21 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import 'pressable.dart';
 
-/// White W / M / Y pill whose orange circle slides to the chosen period.
+/// White pill of single letters whose orange circle slides to the chosen period.
 class PeriodSwitch extends StatelessWidget {
-  const PeriodSwitch({super.key, required this.index, required this.onSelect});
+  const PeriodSwitch({
+    super.key,
+    required this.options,
+    required this.index,
+    required this.onSelect,
+  });
+
+  /// The letter shown and the full name for screen readers.
+  final List<(String, String)> options;
 
   final int index;
   final ValueChanged<int> onSelect;
 
-  static const _options = [('W', 'Weeks'), ('M', 'Months'), ('Y', 'Years')];
   static const _size = 44.0;
   static const _step = 48.0;
 
@@ -29,7 +36,7 @@ class PeriodSwitch extends StatelessWidget {
         ),
       ),
       child: SizedBox(
-        width: _step * 2 + _size,
+        width: _step * (options.length - 1) + _size,
         height: _size,
         child: Stack(
           children: [
@@ -46,7 +53,7 @@ class PeriodSwitch extends StatelessWidget {
                 ),
               ),
             ),
-            for (final (i, (letter, label)) in _options.indexed)
+            for (final (i, (letter, label)) in options.indexed)
               Positioned(
                 left: _step * i,
                 width: _size,

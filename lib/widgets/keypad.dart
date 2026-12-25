@@ -9,6 +9,7 @@ class KeypadKey extends StatelessWidget {
   const KeypadKey({
     super.key,
     required this.onTap,
+    this.onLongPress,
     this.text,
     this.icon,
     this.label,
@@ -16,6 +17,7 @@ class KeypadKey extends StatelessWidget {
   }) : assert(text != null || icon != null);
 
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final String? text;
   final IconData? icon;
   final String? label;
@@ -25,6 +27,7 @@ class KeypadKey extends StatelessWidget {
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
+      onLongPress: onLongPress,
       label: label,
       pressedScale: 0.92,
       child: Container(
@@ -75,6 +78,12 @@ class AmountKeypad extends StatelessWidget {
     onChanged(key == '<' ? entry.backspace() : entry.press(key));
   }
 
+  /// Holding the delete key empties the amount.
+  void _clear() {
+    HapticFeedback.mediumImpact();
+    onChanged(const AmountEntry());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -94,6 +103,7 @@ class AmountKeypad extends StatelessWidget {
                             label: 'Delete last digit',
                             height: keyHeight,
                             onTap: () => _press(key),
+                            onLongPress: _clear,
                           )
                         : KeypadKey(
                             text: key,

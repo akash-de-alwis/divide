@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:divide/app_version.dart';
-import 'package:divide/main.dart';
 import 'package:divide/update/app_updater.dart';
 import 'package:divide/util/version.dart';
 import 'package:flutter/services.dart';
@@ -180,8 +179,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
-      await tester.pumpWidget(DivideApp(updater: updater));
-      await tester.pumpAndSettle();
+      await startApp(tester, updater: updater);
     }
 
     Future<void> tap(WidgetTester tester, String text) async {

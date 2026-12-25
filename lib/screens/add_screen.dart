@@ -1,17 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/sample_data.dart';
+import '../data/app_store.dart';
 import '../theme/app_theme.dart';
 import '../util/money.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/buttons.dart';
-import '../widgets/cards.dart';
 import '../widgets/keypad.dart';
-import '../widgets/list_row.dart';
+import '../widgets/month_stepper.dart';
 import '../widgets/pressable.dart';
 import '../widgets/screen_header.dart';
 import 'sheets.dart';
 
+/// Adds extra income to the selected month.
 class AddScreen extends StatefulWidget {
   const AddScreen({super.key, required this.onBack});
 
@@ -23,23 +23,31 @@ class AddScreen extends StatefulWidget {
 
 class _AddScreenState extends State<AddScreen> {
   AmountEntry _entry = const AmountEntry();
-  DivideChoice _choice = (
-    divide: sampleDivides.first,
-    item: sampleDivides.first.items.first,
-  );
+  String _note = '';
 
-  Future<void> _pickDivide() async {
-    final choice = await showDividePicker(context);
-    if (choice != null && mounted) setState(() => _choice = choice);
+  Future<void> _editNote() async {
+    final note = await showNoteSheet(context, _note);
+    if (note != null && mounted) setState(() => _note = note);
   }
 
-  void _save() {
-    setState(() => _entry = const AmountEntry());
-    showPreviewNote(context);
+  Future<void> _save() async {
+    final store = context.readStore;
+    final month = store.selected;
+    final cents = _entry.cents;
+    await store.addIncome(month, cents, _note);
+    if (!mounted) return;
+    setState(() {
+      _entry = const AmountEntry();
+      _note = '';
+    });
+    widget.onBack();
+    final amount = formatMoney(cents, store.currency);
+    showNote(context, '$amount added to ${month.label}.');
   }
 
   @override
   Widget build(BuildContext context) {
+    final store = context.store;
     final clearance = navBarClearance(context);
     return Padding(
       padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top + 4),
@@ -47,7 +55,7 @@ class _AddScreenState extends State<AddScreen> {
         builder: (context, constraints) {
           // Keys shrink on short phones so the amount always stays visible.
           final fixed = 12 + 4 * 6 + 8 + 56 + clearance;
-          final keyHeight = ((constraints.maxHeight * 0.64 - fixed) / 4).clamp(
+          final keyHeight = ((constraints.maxHeight * 0.62 - fixed) / 4).clamp(
             38.0,
             60.0,
           );
@@ -56,7 +64,7 @@ class _AddScreenState extends State<AddScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: ScreenHeader(
-                  title: 'Add spending',
+                  title: 'Extra income',
                   leading: CircleIconButton(
                     icon: Icons.arrow_back_rounded,
                     label: 'Back to Home',
@@ -64,10 +72,12 @@ class _AddScreenState extends State<AddScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _DivideSelector(choice: _choice, onTap: _pickDivide),
+                child: MonthStepper(
+                  month: store.selected,
+                  onChanged: store.select,
+                ),
               ),
               Expanded(
                 child: Center(
@@ -80,6 +90,8 @@ class _AddScreenState extends State<AddScreen> {
                   ),
                 ),
               ),
+              _NotePill(note: _note, onTap: _editNote),
+              const SizedBox(height: 12),
               Container(
                 padding: EdgeInsets.fromLTRB(12, 12, 12, clearance),
                 decoration: const BoxDecoration(
@@ -94,9 +106,9 @@ class _AddScreenState extends State<AddScreen> {
                       onChanged: (entry) => setState(() => _entry = entry),
                     ),
                     const SizedBox(height: 8),
-                    PrimaryButton(
-                      label: 'Add spending',
-                      onTap: _entry.cents == 0 ? null : _save,
+                    SaveButton(
+                      label: 'Add extra income',
+                      onSave: _entry.cents == 0 ? null : _save,
                     ),
                   ],
                 ),
@@ -109,58 +121,46 @@ class _AddScreenState extends State<AddScreen> {
   }
 }
 
-class _DivideSelector extends StatelessWidget {
-  const _DivideSelector({required this.choice, required this.onTap});
+class _NotePill extends StatelessWidget {
+  const _NotePill({required this.note, required this.onTap});
 
-  final DivideChoice choice;
+  final String note;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Pressable(
       onTap: onTap,
-      pressedScale: 0.98,
-      child: AppCard(
-        padding: const EdgeInsets.all(10),
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width - 48,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        decoration: const ShapeDecoration(
+          color: AppColors.cardRaised,
+          shape: StadiumBorder(),
+        ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            IconCircle(
-              icon: choice.divide.icon,
-              size: 44,
-              background: AppColors.cardRaised,
-              foreground: AppColors.white,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    choice.item.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: appText(
-                      15,
-                      weight: FontWeight.w600,
-                      color: AppColors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${choice.divide.name} • '
-                    '${formatMoney(choice.item.planned - choice.item.spent)} left',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: appText(12, color: AppColors.mutedOnDark),
-                  ),
-                ],
-              ),
-            ),
             const Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: AppColors.mutedOnDark,
+              Icons.edit_note_rounded,
+              size: 20,
+              color: AppColors.white,
             ),
             const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                note.isEmpty ? 'Add a note' : note,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: appText(
+                  14,
+                  weight: FontWeight.w600,
+                  color: AppColors.white,
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -179,7 +179,7 @@ class _AmountDisplay extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          entry.display,
+          entry.display(context.store.currency),
           style: appText(
             52,
             weight: FontWeight.w600,

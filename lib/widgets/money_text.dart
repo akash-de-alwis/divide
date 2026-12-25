@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/app_store.dart';
 import '../theme/app_theme.dart';
 import '../util/money.dart';
 
@@ -12,15 +13,16 @@ class BalanceText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final currency = context.store.currency;
     return Semantics(
-      label: formatMoney(cents),
+      label: context.money(cents),
       excludeSemantics: true,
       child: TweenAnimationBuilder<int>(
         tween: IntTween(begin: 0, end: cents),
         duration: AppMotion.slow,
         curve: AppMotion.curve,
         builder: (context, value, _) {
-          final parts = splitMoney(value);
+          final parts = splitMoney(value, currency);
           return FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,

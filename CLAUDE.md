@@ -26,6 +26,8 @@ Personal Android app that tracks how the owner's monthly salary is divided and s
 - APKs are built and signed by GitHub Actions and published to GitHub Releases.
 - Never commit the signing key or passwords to the repository.
 - Every release must be signed with the same existing key. Never regenerate or overwrite it; otherwise updates will not install over the existing app.
+- After changing a table in `lib/data/app_database.dart`: raise `schemaVersion`, run `dart run build_runner build` and `dart run drift_dev make-migrations`, write the migration, and test it with old data. Commit the generated files, because GitHub Actions does not create them. Never edit an existing file in `drift_schemas/`.
+- A month's salary can arrive on any date. Never assume a payday; the owner chooses the month it belongs to.
 - Check that each package is still maintained before adding it.
 
 ## Releasing a new version

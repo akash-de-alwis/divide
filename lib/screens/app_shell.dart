@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/app_store.dart';
 import '../theme/app_theme.dart';
 import '../update/app_updater.dart';
 import '../update/update_sheet.dart';
@@ -35,7 +36,12 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     widget.updater.cleanUp();
     // Android usually keeps the app in memory, so opening it again counts too.
-    _lifecycle = AppLifecycleListener(onResume: _dailyUpdateCheck);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        context.readStore.refreshToday();
+        _dailyUpdateCheck();
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _dailyUpdateCheck());
   }
 
