@@ -1,5 +1,15 @@
 # What changed
 
+## 0.6.0
+
+- Record what you really spend: type the amount, choose a divide and save. The day, a sub-item and a note are optional.
+- Put money into savings and take it out again.
+- Home now shows your money remaining, the divides you use most and your recent entries. Tap a divide to add a cost to it straight away.
+- Every divide shows planned, spent and left, with a bar that turns red when you overspend.
+- See all opens the full list, where you can search and filter.
+- Change or remove any entry, and tap Undo if it was a mistake.
+- Extra income has moved to the Add button, next to Cost.
+
 ## 0.5.0
 
 - A calculator that opens from Home and from every place you enter an amount.
