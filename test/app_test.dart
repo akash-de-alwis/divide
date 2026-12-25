@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:divide/app_version.dart';
 import 'package:divide/data/app_database.dart';
 import 'package:divide/data/app_store.dart';
+import 'package:divide/data/divide_look.dart';
+import 'package:divide/data/divide_record.dart';
 import 'package:divide/theme/app_theme.dart';
 import 'package:divide/util/month.dart';
 import 'package:drift/native.dart';
@@ -80,6 +82,22 @@ void main() {
         99999999999,
         'A note that is as long as the app allows a note to be, 60 c',
       );
+      for (final amount in [99999999999, 250000000000]) {
+        await store.addDivide(
+          const Month(2026, 9),
+          DivideDetails(
+            name: 'A long name for a divide, 30 c',
+            icon: DivideIcon.bus,
+            colour: DivideColour.blue,
+            kind: DivideKind.spending,
+            isPercent: false,
+            amount: amount,
+          ),
+        );
+      }
+      final big = store.record(const Month(2026, 9)).divides.first;
+      await store.addSubItem(big.id, big.name, 99999999999);
+      await store.addSubItem(big.id, big.name, 99999999999);
       await tester.pumpAndSettle();
       await visitTabs();
       await tapText(tester, 'Edit salary');
@@ -91,6 +109,31 @@ void main() {
       await tester.pumpAndSettle();
       await tapLabel(tester, 'Report');
       await tapLabel(tester, 'Years');
+
+      await tapLabel(tester, 'Divides');
+      await tapLabel(tester, 'New divide');
+      await tapText(tester, 'Percentage');
+      await tapLabel(tester, 'Choose icon and colour');
+      expect(find.text('Icon and colour'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Icon and colour'))).pop();
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.text('Percentage'))).pop();
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      await tapText(tester, big.name);
+      expect(find.text('Sub-items'), findsOneWidget);
+      await tapText(tester, 'Add sub-item');
+      expect(find.text('New sub-item in ${big.name}'), findsOneWidget);
+      Navigator.of(tester.element(find.text('New sub-item in ${big.name}')))
+          .pop();
+      await tester.pumpAndSettle();
+      await tapLabel(tester, 'Back');
+      // The empty month offers the copy.
+      await store.addDivide(const Month(2026, 11), food);
+      store.select(december);
+      await tester.pumpAndSettle();
+      expect(find.text('Copy from November 2026'), findsOneWidget);
     });
 
     testWidgets('the welcome screens fit a $name phone', (tester) async {
@@ -244,6 +287,117 @@ void main() {
     await tapText(tester, 'Remove this income');
     await tapText(tester, 'Tap again to remove');
     expect(store.record(december).total, 0);
+  });
+
+  testWidgets('a divide with sub-items is created, changed and removed', (
+    tester,
+  ) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.saveSalary(december, 10000000);
+    await startApp(tester, store: store);
+    await tapLabel(tester, 'Divides');
+    await tapText(tester, 'Create a divide');
+    await typeAmount(tester, '200');
+    expect(find.text('Type a name first'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Transport');
+    await tapLabel(tester, 'Choose icon and colour');
+    await tapLabel(tester, 'Bus');
+    await tapLabel(tester, 'Teal');
+    await tapText(tester, 'Use this look');
+    await tapText(tester, 'Percentage');
+    // The last 0 would make 250%, so it is ignored.
+    await typeAmount(tester, '250');
+    expect(find.text('25%'), findsOneWidget);
+    expect(money('Rs 25,000.00 • Rs 75,000.00 left to divide'), findsOneWidget);
+    await tapText(tester, 'Create divide');
+    final saved = store.record(december).divides.single;
+    expect(saved.icon, DivideIcon.bus);
+    expect(saved.colour, DivideColour.teal);
+    expect(saved.cents, 2500000);
+    expect(find.text('Spending • 25%'), findsOneWidget);
+
+    await tapText(tester, 'Transport');
+    for (final (name, amount) in [('Bus', '15000'), ('Tuk', '12000')]) {
+      await tapText(tester, 'Add sub-item');
+      await tester.enterText(find.byType(TextField), name);
+      await typeAmount(tester, amount);
+      await tapText(tester, 'Add sub-item');
+    }
+    expect(money('Sub-items: Rs 27,000.00 of Rs 25,000.00'), findsOneWidget);
+    final warning = money(
+      'The sub-items are Rs 2,000.00 more than Transport has.',
+    );
+    expect(warning, findsOneWidget);
+    await tapText(tester, 'Tuk');
+    await tester.ensureVisible(find.text('Remove this sub-item'));
+    await tapText(tester, 'Remove this sub-item');
+    await tapText(tester, 'Tap again to remove');
+    expect(warning, findsNothing);
+    expect(money('Rs 10,000.00 left'), findsOneWidget);
+
+    await tapLabel(tester, 'Edit divide');
+    await tapText(tester, 'Savings');
+    await tapText(tester, 'Fixed amount');
+    await typeAmount(tester, '120000');
+    expect(money('Rs 20,000.00 more than you have left'), findsOneWidget);
+    await tapText(tester, 'Save changes');
+    await tapLabel(tester, 'Back');
+    expect(store.record(december).divided(DivideKind.savings), 12000000);
+    expect(money('−Rs 20,000.00').hitTestable(), findsOneWidget);
+    expect(
+      find.textContaining('more than your income').hitTestable(),
+      findsOneWidget,
+    );
+    await tapLabel(tester, 'Home');
+    expect(money('−Rs 20,000.00').hitTestable(), findsOneWidget);
+    expect(
+      find.textContaining('more than your income').hitTestable(),
+      findsOneWidget,
+    );
+
+    await tapLabel(tester, 'Divides');
+    await tapText(tester, 'Transport');
+    await tapLabel(tester, 'Edit divide');
+    await tester.ensureVisible(find.text('Remove this divide'));
+    await tapText(tester, 'Remove this divide');
+    await tapText(tester, 'Tap again to remove');
+    expect(store.record(december).divides, isEmpty);
+    expect(find.text('Divide your income').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('divides are copied in one tap and dragged into order', (
+    tester,
+  ) async {
+    usePhone(tester, const Size(412, 915), 1);
+    final store = await openStore();
+    await store.addDivide(november, food);
+    await store.addDivide(november, savings);
+    await store.saveSalary(december, 10000000);
+    await startApp(tester, store: store);
+    await tapLabel(tester, 'Divides');
+    await tapText(tester, 'Copy from November 2026');
+    List<String> names(Month month) => [
+      for (final divide in store.record(month).divides) divide.name,
+    ];
+    expect(names(december), ['Food', 'Savings']);
+    expect(money('Rs 20,000.00'), findsWidgets);
+
+    final handle = find.byIcon(Icons.drag_handle_rounded).first;
+    final drag = await tester.startGesture(tester.getCenter(handle));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 10; i++) {
+      await drag.moveBy(const Offset(0, 15));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(names(december), ['Savings', 'Food']);
+    expect(names(november), ['Food', 'Savings']);
+    expect(
+      tester.getTopLeft(find.text('Food')).dy,
+      greaterThan(tester.getTopLeft(find.text('Savings').last).dy),
+    );
   });
 
   testWidgets('the currency symbol changes everywhere', (tester) async {

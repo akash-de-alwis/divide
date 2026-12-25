@@ -6,9 +6,12 @@ import '../theme/app_theme.dart';
 import '../util/month.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cards.dart';
+import '../widgets/figure.dart';
 import '../widgets/list_row.dart';
 import '../widgets/money_text.dart';
 import '../widgets/month_stepper.dart';
+import '../widgets/pressable.dart';
+import '../widgets/warning_box.dart';
 import 'app_tab.dart';
 import 'month_sheet.dart';
 import 'sheets.dart';
@@ -118,6 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
               itemBuilder: (_, page) => _MonthPage(
                 month: _monthOf(page),
                 onAddExtra: () => widget.onOpenTab(AppTab.add),
+                onOpenDivides: () => widget.onOpenTab(AppTab.divides),
               ),
             ),
           ),
@@ -178,10 +182,15 @@ class _Greeting extends StatelessWidget {
 }
 
 class _MonthPage extends StatelessWidget {
-  const _MonthPage({required this.month, required this.onAddExtra});
+  const _MonthPage({
+    required this.month,
+    required this.onAddExtra,
+    required this.onOpenDivides,
+  });
 
   final Month month;
   final VoidCallback onAddExtra;
+  final VoidCallback onOpenDivides;
 
   @override
   Widget build(BuildContext context) {
@@ -245,7 +254,7 @@ class _MonthPage extends StatelessWidget {
                   spacing: 12,
                   children: [
                     Expanded(
-                      child: _Figure(
+                      child: Figure(
                         label: 'Salary',
                         value: switch (record.salary) {
                           final salary? => context.money(salary),
@@ -254,7 +263,7 @@ class _MonthPage extends StatelessWidget {
                       ),
                     ),
                     Expanded(
-                      child: _Figure(
+                      child: Figure(
                         label: 'Extra income',
                         value: context.money(record.extra),
                       ),
@@ -262,11 +271,60 @@ class _MonthPage extends StatelessWidget {
                   ],
                 ),
               ),
+              _DividesPart(record: record, onTap: onOpenDivides),
               _EntriesCard(record: record, onAddExtra: onAddExtra),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// How much of the income is divided. Opens the divides.
+class _DividesPart extends StatelessWidget {
+  const _DividesPart({required this.record, required this.onTap});
+
+  final MonthRecord record;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      pressedScale: 0.98,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+        child: Column(
+          children: [
+            Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: Figure(
+                    label: 'Divided',
+                    value: context.money(record.divided()),
+                  ),
+                ),
+                Expanded(
+                  child: Figure(
+                    label: 'Unallocated',
+                    value: context.money(record.unallocated),
+                    warn: record.overBy > 0,
+                  ),
+                ),
+              ],
+            ),
+            if (record.overBy > 0) ...[
+              const SizedBox(height: 14),
+              WarningBox(
+                'You have divided ${context.money(record.overBy)} more than '
+                'your income.',
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -318,31 +376,6 @@ class _AddSalaryCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Figure extends StatelessWidget {
-  const _Figure({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: appText(13, color: AppColors.mutedOnDark)),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: appText(16, weight: FontWeight.w600, color: AppColors.white),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -14,6 +14,11 @@ abstract final class AppColors {
   static const iconCircle = Color(0xFFE4E4E6);
   static const line = Color(0xFFEBEBED);
 
+  /// Text and icons of a warning, and the panel behind them.
+  static const warning = Color(0xFFC62828);
+  static const warningPanel = Color(0xFFFDE8E6);
+  static const warningOnDark = Color(0xFFFF8A80);
+
   static const mutedOnDark = Color(0xFF9A9A9E);
   static const mutedOnLight = Color(0xFF6E6E73);
 }

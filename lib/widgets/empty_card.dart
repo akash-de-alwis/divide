@@ -11,11 +11,15 @@ class EmptyCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.text,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String text;
+
+  /// Button below the text.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +40,10 @@ class EmptyCard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: appText(14, color: AppColors.mutedOnLight, height: 1.45),
           ),
+          if (action case final action?) ...[
+            const SizedBox(height: 22),
+            SizedBox(width: double.infinity, child: action),
+          ],
         ],
       ),
     );

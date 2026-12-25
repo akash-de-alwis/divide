@@ -6,6 +6,7 @@ import '../data/app_store.dart';
 import '../theme/app_theme.dart';
 import '../util/money.dart';
 import '../util/month.dart';
+import '../widgets/amount_preview.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/buttons.dart';
@@ -95,7 +96,7 @@ class _SalaryFormState extends State<SalaryForm> {
       children: [
         MonthStepper(month: _month, onLight: true, onChanged: _setMonth),
         const SizedBox(height: 6),
-        _AmountPreview(entry: _entry),
+        AmountPreview(entry: _entry),
         Text(
           hint,
           textAlign: TextAlign.center,
@@ -126,31 +127,6 @@ class _SalaryFormState extends State<SalaryForm> {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _AmountPreview extends StatelessWidget {
-  const _AmountPreview({required this.entry});
-
-  final AmountEntry entry;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 58,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          entry.display(context.store.currency),
-          style: appText(
-            42,
-            weight: FontWeight.w600,
-            color: entry.text.isEmpty ? AppColors.mutedOnLight : AppColors.ink,
-            letterSpacing: -1,
-          ),
-        ),
-      ),
     );
   }
 }
@@ -201,7 +177,7 @@ class _IncomeFormState extends State<_IncomeForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _AmountPreview(entry: _entry),
+        AmountPreview(entry: _entry),
         const SizedBox(height: 10),
         AppTextField(
           controller: _note,

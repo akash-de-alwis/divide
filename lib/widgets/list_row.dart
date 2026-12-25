@@ -14,6 +14,7 @@ class ListRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.showDivider = true,
+    this.iconColor,
   });
 
   final IconData icon;
@@ -23,6 +24,9 @@ class ListRow extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool showDivider;
+
+  /// Fills the icon circle and makes the icon white.
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +39,11 @@ class ListRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconCircle(icon: icon),
+          IconCircle(
+            icon: icon,
+            background: iconColor ?? AppColors.iconCircle,
+            foreground: iconColor == null ? AppColors.ink : AppColors.white,
+          ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

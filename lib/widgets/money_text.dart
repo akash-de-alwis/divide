@@ -6,10 +6,16 @@ import '../util/money.dart';
 
 /// Big amount with grey cents that counts to its new value when it changes.
 class BalanceText extends StatelessWidget {
-  const BalanceText({super.key, required this.cents, this.size = 46});
+  const BalanceText({
+    super.key,
+    required this.cents,
+    this.size = 46,
+    this.color = AppColors.white,
+  });
 
   final int cents;
   final double size;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +45,7 @@ class BalanceText extends StatelessWidget {
               style: appText(
                 size,
                 weight: FontWeight.w600,
-                color: AppColors.white,
+                color: color,
                 letterSpacing: -1,
               ),
             ),

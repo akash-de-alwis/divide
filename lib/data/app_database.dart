@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../util/month.dart';
+import 'app_database.steps.dart';
+import 'divide_look.dart';
 
 part 'app_database.g.dart';
 
@@ -34,6 +36,58 @@ class Incomes extends Table {
   DateTimeColumn get addedAt => dateTime()();
 }
 
+/// What a divide is for. The names are saved, so never rename them.
+enum DivideKind {
+  spending('Spending'),
+  savings('Savings');
+
+  const DivideKind(this.label);
+  final String label;
+}
+
+/// One part of one month's income. Every month has rows of its own, so a
+/// change in one month can never reach another.
+class Divides extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get month => integer().references(Months, #id)();
+
+  /// Place in the list, lowest first.
+  IntColumn get position => integer()();
+  TextColumn get name => text()();
+  TextColumn get icon => textEnum<DivideIcon>()();
+  TextColumn get colour => textEnum<DivideColour>()();
+  TextColumn get kind => textEnum<DivideKind>()();
+
+  /// Whole cents, or empty when the divide is a percentage.
+  IntColumn get fixedCents =>
+      // ignore: recursive_getters, this is how Drift describes a check
+      integer().nullable().check(fixedCents.isBiggerThanValue(0))();
+
+  /// Hundredths of a percent of the month's income, so 12.5% is 1250. Empty
+  /// when the divide is a fixed amount.
+  IntColumn get percentPoints =>
+      integer().nullable()
+      // ignore: recursive_getters, this is how Drift describes a check
+      .check(percentPoints.isBetweenValues(1, 10000))();
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK ((fixed_cents IS NULL) <> (percent_points IS NULL))',
+  ];
+}
+
+/// A part of a divide, such as Bus inside Transport.
+class SubItems extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get divide =>
+      integer().references(Divides, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text()();
+
+  /// Whole cents.
+  // ignore: recursive_getters, this is how Drift describes a check
+  IntColumn get cents => integer().check(cents.isBiggerThanValue(0))();
+}
+
 /// Small named values such as the owner's name.
 class Settings extends Table {
   TextColumn get name => text()();
@@ -46,16 +100,22 @@ class Settings extends Table {
 /// The app's only storage. To change a table: raise [schemaVersion], run
 /// `dart run drift_dev make-migrations`, and write the new migration step, so
 /// an update never deletes what the owner has saved.
-@DriftDatabase(tables: [Months, Incomes, Settings])
+@DriftDatabase(tables: [Months, Incomes, Divides, SubItems, Settings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'divide'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: stepByStep(
+      from1To2: (m, schema) async {
+        await m.createTable(schema.divides);
+        await m.createTable(schema.subItems);
+      },
+    ),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
 
@@ -83,12 +143,14 @@ class AppDatabase extends _$AppDatabase {
         ),
       );
 
+  Future<void> _ensureMonth(Month month) => into(months).insert(
+    MonthsCompanion.insert(id: Value(month.id)),
+    mode: InsertMode.insertOrIgnore,
+  );
+
   Future<void> addIncome(Month month, int cents, String note, DateTime now) =>
       transaction(() async {
-        await into(months).insert(
-          MonthsCompanion.insert(id: Value(month.id)),
-          mode: InsertMode.insertOrIgnore,
-        );
+        await _ensureMonth(month);
         await into(incomes).insert(
           IncomesCompanion.insert(
             month: month.id,
@@ -106,6 +168,90 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> deleteIncome(int id) =>
       (delete(incomes)..where((row) => row.id.equals(id))).go();
+
+  /// Adds a divide at the end of the month's list.
+  Future<void> addDivide(Month month, DividesCompanion divide) =>
+      transaction(() async {
+        await _ensureMonth(month);
+        final last = divides.position.max();
+        final row =
+            await (selectOnly(divides)
+                  ..addColumns([last])
+                  ..where(divides.month.equals(month.id)))
+                .getSingle();
+        await into(divides).insert(
+          divide.copyWith(
+            month: Value(month.id),
+            position: Value((row.read(last) ?? -1) + 1),
+          ),
+        );
+      });
+
+  Future<void> updateDivide(int id, DividesCompanion divide) =>
+      (update(divides)..where((row) => row.id.equals(id))).write(divide);
+
+  /// Also deletes its sub-items.
+  Future<void> deleteDivide(int id) =>
+      (delete(divides)..where((row) => row.id.equals(id))).go();
+
+  /// Saves the order of a month's divides, given as their ids.
+  Future<void> orderDivides(List<int> ids) => batch((batch) {
+    for (final (position, id) in ids.indexed) {
+      batch.update(
+        divides,
+        DividesCompanion(position: Value(position)),
+        where: (row) => row.id.equals(id),
+      );
+    }
+  });
+
+  /// Copies the divides and sub-items of [from] into [to] as new rows. Does
+  /// nothing when [to] already has divides, so they are never doubled.
+  Future<void> copyDivides(Month from, Month to) => transaction(() async {
+    final existing = await (select(
+      divides,
+    )..where((row) => row.month.equals(to.id))).get();
+    if (existing.isNotEmpty) return;
+    await _ensureMonth(to);
+    final originals =
+        await (select(divides)
+              ..where((row) => row.month.equals(from.id))
+              ..orderBy([(row) => OrderingTerm(expression: row.position)]))
+            .get();
+    for (final divide in originals) {
+      final copy = await into(divides).insert(
+        divide
+            .toCompanion(false)
+            .copyWith(id: const Value.absent(), month: Value(to.id)),
+      );
+      final items =
+          await (select(subItems)
+                ..where((row) => row.divide.equals(divide.id))
+                ..orderBy([(row) => OrderingTerm(expression: row.id)]))
+              .get();
+      for (final item in items) {
+        await into(subItems).insert(
+          SubItemsCompanion.insert(
+            divide: copy,
+            name: item.name,
+            cents: item.cents,
+          ),
+        );
+      }
+    }
+  });
+
+  Future<void> addSubItem(int divide, String name, int cents) => into(
+    subItems,
+  ).insert(SubItemsCompanion.insert(divide: divide, name: name, cents: cents));
+
+  Future<void> updateSubItem(int id, String name, int cents) =>
+      (update(subItems)..where((row) => row.id.equals(id))).write(
+        SubItemsCompanion(name: Value(name), cents: Value(cents)),
+      );
+
+  Future<void> deleteSubItem(int id) =>
+      (delete(subItems)..where((row) => row.id.equals(id))).go();
 
   Future<void> saveSetting(String name, String value) => into(
     settings,

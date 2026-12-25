@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:divide/data/app_database.dart';
 import 'package:divide/data/app_store.dart';
+import 'package:divide/data/divide_look.dart';
+import 'package:divide/data/divide_record.dart';
 import 'package:divide/main.dart';
 import 'package:divide/update/app_updater.dart';
 import 'package:drift/native.dart';
@@ -12,16 +14,35 @@ import 'package:flutter_test/flutter_test.dart';
 /// Christmas 2026, so tests do not depend on the day they run.
 final testDay = DateTime(2026, 12, 25, 10);
 
+/// A fixed Rs 300.00.
+const food = DivideDetails(
+  name: 'Food',
+  icon: DivideIcon.food,
+  colour: DivideColour.green,
+  kind: DivideKind.spending,
+  isPercent: false,
+  amount: 30000,
+);
+
+/// 20% of the income.
+const savings = DivideDetails(
+  name: 'Savings',
+  icon: DivideIcon.savings,
+  colour: DivideColour.blue,
+  kind: DivideKind.savings,
+  isPercent: true,
+  amount: 2000,
+);
+
+AppDatabase memoryDatabase() {
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  return db;
+}
+
 /// A store on an empty database that lives only during the test.
 Future<AppStore> openStore({String? name = 'Nimal'}) async {
-  final store = AppStore(
-    open: () {
-      final db = AppDatabase(NativeDatabase.memory());
-      addTearDown(db.close);
-      return db;
-    },
-    now: () => testDay,
-  );
+  final store = AppStore(open: memoryDatabase, now: () => testDay);
   await store.load();
   if (name != null) await store.finishWelcome(name);
   return store;

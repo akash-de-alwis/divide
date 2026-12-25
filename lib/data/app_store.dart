@@ -1,8 +1,10 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart';
 
 import '../util/money.dart';
 import '../util/month.dart';
 import 'app_database.dart';
+import 'divide_record.dart';
 import 'month_record.dart';
 
 /// What the screens show: the saved data and the month being looked at.
@@ -41,6 +43,26 @@ class AppStore extends ChangeNotifier {
 
   MonthRecord record(Month month) => _records[month] ?? MonthRecord(month);
 
+  /// The divide with this [id] and its month, or null once it is deleted.
+  (MonthRecord, DivideRecord)? findDivide(int id) {
+    for (final record in records) {
+      for (final divide in record.divides) {
+        if (divide.id == id) return (record, divide);
+      }
+    }
+    return null;
+  }
+
+  /// The newest month before [month] that has divides to copy.
+  Month? monthToCopy(Month month) {
+    Month? newest;
+    for (final MonthRecord(month: other, :divides) in records) {
+      if (divides.isEmpty || other.compareTo(month) >= 0) continue;
+      if (newest == null || other.compareTo(newest) > 0) newest = other;
+    }
+    return newest;
+  }
+
   /// Opens and reads the database. Problems are kept in [failed], so the app
   /// can still start and offer an update that fixes them.
   Future<void> load() async {
@@ -65,7 +87,11 @@ class AppStore extends ChangeNotifier {
     final settings = await db.select(db.settings).get();
     final months = await db.select(db.months).get();
     final incomes = await db.select(db.incomes).get();
+    final divides = await db.select(db.divides).get();
+    final subItems = await db.select(db.subItems).get();
     incomes.sort((a, b) => b.id.compareTo(a.id));
+    divides.sort((a, b) => a.position.compareTo(b.position));
+    subItems.sort((a, b) => a.id.compareTo(b.id));
     _settings = {for (final row in settings) row.name: row.value};
     _records = {
       for (final row in months)
@@ -76,6 +102,17 @@ class AppStore extends ChangeNotifier {
           incomes: [
             for (final income in incomes)
               if (income.month == row.id) income,
+          ],
+          divides: [
+            for (final divide in divides)
+              if (divide.month == row.id)
+                (
+                  divide,
+                  [
+                    for (final item in subItems)
+                      if (item.divide == divide.id) item,
+                  ],
+                ),
           ],
         ),
     };
@@ -137,6 +174,37 @@ class AppStore extends ChangeNotifier {
       _change((db) => db.updateIncome(id, cents, note.trim()));
 
   Future<void> deleteIncome(int id) => _change((db) => db.deleteIncome(id));
+
+  Future<void> addDivide(Month month, DivideDetails details) =>
+      _change((db) => db.addDivide(month, _columns(details)));
+
+  Future<void> updateDivide(int id, DivideDetails details) =>
+      _change((db) => db.updateDivide(id, _columns(details)));
+
+  static DividesCompanion _columns(DivideDetails details) => DividesCompanion(
+    name: Value(details.name.trim()),
+    icon: Value(details.icon),
+    colour: Value(details.colour),
+    kind: Value(details.kind),
+    fixedCents: Value(details.isPercent ? null : details.amount),
+    percentPoints: Value(details.isPercent ? details.amount : null),
+  );
+
+  Future<void> deleteDivide(int id) => _change((db) => db.deleteDivide(id));
+
+  Future<void> orderDivides(List<int> ids) =>
+      _change((db) => db.orderDivides(ids));
+
+  Future<void> copyDivides(Month from, Month to) =>
+      _change((db) => db.copyDivides(from, to));
+
+  Future<void> addSubItem(int divide, String name, int cents) =>
+      _change((db) => db.addSubItem(divide, name.trim(), cents));
+
+  Future<void> updateSubItem(int id, String name, int cents) =>
+      _change((db) => db.updateSubItem(id, name.trim(), cents));
+
+  Future<void> deleteSubItem(int id) => _change((db) => db.deleteSubItem(id));
 }
 
 /// Gives every screen and sheet the [AppStore] and rebuilds them on changes.

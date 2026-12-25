@@ -40,6 +40,17 @@ String compactMoney(int cents) {
 int percentOf(int part, int total) =>
     total <= 0 ? 0 : (part * 100 + total ~/ 2) ~/ total;
 
+/// [percent] of [cents], where 12.5% is written as 1250. Part of a cent is
+/// dropped.
+int percentShare(int cents, int percent) => cents * percent ~/ 10000;
+
+/// Writes hundredths of a percent, for example 1250 as "12.5%".
+String formatPercent(int percent) {
+  final fraction = (percent % 100).toString().padLeft(2, '0');
+  final digits = fraction.replaceFirst(RegExp(r'0+$'), '');
+  return '${percent ~/ 100}${digits.isEmpty ? '' : '.$digits'}%';
+}
+
 String _group(String digits) {
   final out = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
@@ -82,6 +93,10 @@ class AmountEntry {
     final whole = _group(parts[0].isEmpty ? '0' : parts[0]);
     return '${_prefix(symbol)}$whole${parts.length > 1 ? '.${parts[1]}' : ''}';
   }
+
+  /// The same typed digits shown as a percentage, where [cents] holds
+  /// hundredths of a percent.
+  String get displayPercent => '${text.isEmpty ? '0' : text}%';
 
   /// Adds a digit or "."; keys that would make an invalid amount are ignored.
   AmountEntry press(String key) {
