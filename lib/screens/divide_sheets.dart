@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_database.dart';
 import '../data/app_store.dart';
 import '../data/divide_look.dart';
+import '../data/divide_plan.dart';
 import '../data/divide_record.dart';
+import '../data/month_record.dart';
 import '../theme/app_theme.dart';
 import '../util/money.dart';
 import '../util/month.dart';
@@ -31,18 +33,59 @@ Future<bool> showDivideSheet(
     await showAppSheet<bool>(
       context,
       title: divide == null ? 'New divide' : 'Edit divide',
-      builder: (_) => _DivideForm(month: month, divide: divide),
+      builder: (context) => _DivideForm(
+        month: month,
+        divide: divide,
+        onSave: (details) => divide == null
+            ? context.readStore.addDivide(month, details)
+            : context.readStore.updateDivide(divide.id, details),
+        onRemove: () => context.readStore.deleteDivide(divide!.id),
+      ),
     ) ??
     false;
+
+/// Where divides are changed that are not saved in a month: in a template, or
+/// before a template is used.
+typedef PlanTarget = ({MonthRecord record, bool ofTemplate});
+
+/// Like [showDivideSheet], but gives the answer to [onSave] and [onRemove].
+Future<void> showPlanDivideSheet(
+  BuildContext context,
+  PlanTarget target, {
+  DivideRecord? divide,
+  required ValueChanged<DivideDetails> onSave,
+  VoidCallback? onRemove,
+}) => showAppSheet<bool>(
+  context,
+  title: divide == null ? 'New divide' : 'Edit divide',
+  builder: (_) => _DivideForm(
+    month: target.record.month,
+    target: target,
+    divide: divide,
+    onSave: (details) async => onSave(details),
+    onRemove: () async => onRemove?.call(),
+  ),
+);
 
 /// How the amount of a divide is decided, in the order of the switch.
 enum _Mode { auto, fixed, percent }
 
 class _DivideForm extends StatefulWidget {
-  const _DivideForm({required this.month, required this.divide});
+  const _DivideForm({
+    required this.month,
+    required this.divide,
+    required this.onSave,
+    required this.onRemove,
+    this.target,
+  });
 
   final Month month;
   final DivideRecord? divide;
+  final Future<void> Function(DivideDetails details) onSave;
+  final Future<void> Function() onRemove;
+
+  /// Null for a divide that is saved in [month].
+  final PlanTarget? target;
 
   @override
   State<_DivideForm> createState() => _DivideFormState();
@@ -74,10 +117,13 @@ class _DivideFormState extends State<_DivideForm> {
     null => null,
   };
 
+  /// The month's divides, or those being changed with it.
+  MonthRecord _record(AppStore store) =>
+      widget.target?.record ?? store.record(widget.month);
+
   DivideColour _unusedColour() {
     final used = {
-      for (final divide in context.readStore.record(widget.month).divides)
-        divide.colour,
+      for (final divide in _record(context.readStore).divides) divide.colour,
     };
     return DivideColour.values.firstWhere(
       (colour) => !used.contains(colour),
@@ -113,7 +159,6 @@ class _DivideFormState extends State<_DivideForm> {
   }
 
   Future<void> _save() async {
-    final store = context.readStore;
     final saved = _saved;
     if (_mode == _Mode.auto && saved != null && _autoChanges(saved)) {
       final agreed = await showAppSheet<bool>(
@@ -131,16 +176,12 @@ class _DivideFormState extends State<_DivideForm> {
       fixedCents: _mode == _Mode.fixed ? _fixed.cents : null,
       percentPoints: _isPercent ? _percent.cents : null,
     );
-    if (widget.divide case final divide?) {
-      await store.updateDivide(divide.id, details);
-    } else {
-      await store.addDivide(widget.month, details);
-    }
+    await widget.onSave(details);
     if (mounted) Navigator.pop(context, false);
   }
 
   Future<void> _remove() async {
-    await context.readStore.deleteDivide(widget.divide!.id);
+    await widget.onRemove();
     if (mounted) Navigator.pop(context, true);
   }
 
@@ -152,11 +193,21 @@ class _DivideFormState extends State<_DivideForm> {
 
   /// What the amount means for the month, and whether it is too much.
   (String, bool) _hint() {
-    final record = context.store.record(widget.month);
+    final record = _record(context.store);
     final divide = _saved;
     final total = divide?.itemsTotal ?? 0;
     if (_mode == _Mode.auto && total == 0) {
       return ('Add sub-items to it, and their total is its amount', false);
+    }
+    if (widget.target?.ofTemplate ?? false) {
+      return (
+        switch (_mode) {
+          _Mode.auto => 'Changes with its sub-items',
+          _Mode.fixed => 'The same amount in every month',
+          _Mode.percent => "Worked out from each month's income",
+        },
+        false,
+      );
     }
     if (record.total == 0) {
       return _isPercent
@@ -219,6 +270,7 @@ class _DivideFormState extends State<_DivideForm> {
             isPercent: _isPercent,
             month: widget.month,
             divide: widget.divide?.id,
+            ofMonth: widget.target == null,
             onChanged: _type,
           ),
         _Hint(hint, warn: tooMuch),
@@ -550,16 +602,54 @@ Future<void> showSubItemSheet(
 ]) => showAppSheet<void>(
   context,
   title: item == null ? 'New sub-item in ${divide.name}' : 'Edit sub-item',
-  builder: (_) => _SubItemForm(divide: divide, item: item),
+  builder: (context) => _SubItemForm(
+    divide: divide,
+    item: item,
+    onSave: (name, cents) => item == null
+        ? context.readStore.addSubItem(divide.id, name, cents)
+        : context.readStore.updateSubItem(item.id, name, cents),
+    onRemove: () => context.readStore.deleteSubItem(item!.id),
+  ),
+);
+
+/// Like [showSubItemSheet], but gives the answer to [onSave] and [onRemove].
+Future<void> showPlanItemSheet(
+  BuildContext context,
+  PlanTarget target,
+  DivideRecord divide, {
+  SubItem? item,
+  required ValueChanged<ItemPlan> onSave,
+  VoidCallback? onRemove,
+}) => showAppSheet<void>(
+  context,
+  title: item == null ? 'New sub-item in ${divide.name}' : 'Edit sub-item',
+  builder: (_) => _SubItemForm(
+    divide: divide,
+    item: item,
+    target: target,
+    onSave: (name, cents) async => onSave((name: name.trim(), cents: cents)),
+    onRemove: () async => onRemove?.call(),
+  ),
 );
 
 class _SubItemForm extends StatefulWidget {
-  const _SubItemForm({required this.divide, required this.item});
+  const _SubItemForm({
+    required this.divide,
+    required this.item,
+    required this.onSave,
+    required this.onRemove,
+    this.target,
+  });
 
   final DivideRecord divide;
 
   /// Null for a new sub-item.
   final SubItem? item;
+  final Future<void> Function(String name, int? cents) onSave;
+  final Future<void> Function() onRemove;
+
+  /// Null for a sub-item that is saved in a month.
+  final PlanTarget? target;
 
   @override
   State<_SubItemForm> createState() => _SubItemFormState();
@@ -601,18 +691,12 @@ class _SubItemFormState extends State<_SubItemForm> {
   }
 
   Future<void> _save() async {
-    final store = context.readStore;
-    final cents = _entry.cents == 0 ? null : _entry.cents;
-    if (widget.item case final item?) {
-      await store.updateSubItem(item.id, _name.text, cents);
-    } else {
-      await store.addSubItem(widget.divide.id, _name.text, cents);
-    }
+    await widget.onSave(_name.text, _entry.cents == 0 ? null : _entry.cents);
     if (mounted) Navigator.pop(context);
   }
 
   Future<void> _remove() async {
-    await context.readStore.deleteSubItem(widget.item!.id);
+    await widget.onRemove();
     if (mounted) Navigator.pop(context);
   }
 
@@ -624,7 +708,9 @@ class _SubItemFormState extends State<_SubItemForm> {
     }
     final more = _entry.cents - (_item?.cents ?? 0);
     if (divide.isAuto) {
-      final record = context.store.record(Month.fromId(divide.saved.month));
+      final record =
+          widget.target?.record ??
+          context.store.record(Month.fromId(divide.saved.month));
       final left = record.unallocated - more;
       final total = context.money(divide.cents + more);
       return record.total > 0 && left < 0
@@ -632,7 +718,9 @@ class _SubItemFormState extends State<_SubItemForm> {
           : ('${divide.name} will be $total', false);
     }
     if (divide.cents == 0) {
-      return ('The divide gets its amount when the month has income', false);
+      return widget.target?.ofTemplate ?? false
+          ? ("${divide.name} is worked out from each month's income", false)
+          : ('The divide gets its amount when the month has income', false);
     }
     final left = divide.left - more;
     return left < 0
@@ -657,6 +745,7 @@ class _SubItemFormState extends State<_SubItemForm> {
           entry: _entry,
           month: Month.fromId(divide.saved.month),
           divide: divide.id,
+          ofMonth: widget.target == null,
           onChanged: _type,
         ),
         _Hint(hint, warn: tooMuch),

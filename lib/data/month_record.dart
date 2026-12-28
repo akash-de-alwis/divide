@@ -10,6 +10,7 @@ class MonthRecord {
     this.month, {
     this.salary,
     this.salaryAddedAt,
+    this.template,
     this.incomes = const [],
     this.entries = const [],
     List<DivideRow> divides = const [],
@@ -26,6 +27,9 @@ class MonthRecord {
   /// Whole cents, or null when the salary has not been added.
   final int? salary;
   final DateTime? salaryAddedAt;
+
+  /// Id of the template the divides came from.
+  final int? template;
 
   /// Extra income, newest first.
   final List<Income> incomes;

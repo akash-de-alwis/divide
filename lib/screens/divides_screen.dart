@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app_database.dart';
@@ -7,16 +6,17 @@ import '../data/divide_record.dart';
 import '../data/month_record.dart';
 import '../theme/app_theme.dart';
 import '../util/month.dart';
-import '../widgets/animated_items.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/buttons.dart';
 import '../widgets/cards.dart';
+import '../widgets/dark_pill.dart';
 import '../widgets/empty_card.dart';
 import '../widgets/figure.dart';
 import '../widgets/list_row.dart';
 import '../widgets/money_text.dart';
 import '../widgets/month_stepper.dart';
 import '../widgets/pressable.dart';
+import '../widgets/reorderable_items.dart';
 import '../widgets/screen_header.dart';
 import '../widgets/share_bar.dart';
 import '../widgets/spent_bar.dart';
@@ -24,6 +24,8 @@ import '../widgets/warning_box.dart';
 import 'divide_screen.dart';
 import 'divide_sheets.dart';
 import 'sheets.dart';
+import 'template_sheets.dart';
+import 'templates_screen.dart';
 
 /// How the selected month's income is divided.
 class DividesScreen extends StatelessWidget {
@@ -130,7 +132,9 @@ class _MonthDividesState extends State<_MonthDivides> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverList.list(
             children: [
-              _Overview(record: record),
+              DivideOverview(record: record),
+              const SizedBox(height: 10),
+              _TemplatePills(month: widget.month),
               const SizedBox(height: 10),
               if (divides.isEmpty)
                 _Empty(
@@ -143,20 +147,10 @@ class _MonthDividesState extends State<_MonthDivides> {
         ),
         SliverPadding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, navBarClearance(context)),
-          sliver: AnimatedItems(
+          sliver: ReorderableItems(
             items: divides,
             keyOf: (divide) => divide.id,
-            startsEmpty: true,
-            layout: (_, shown, builder) => SliverReorderableList(
-              itemCount: shown.length,
-              onReorderItem: (from, to) => _move(shown, from, to),
-              onReorderStart: (_) => HapticFeedback.mediumImpact(),
-              proxyDecorator: (child, _, animation) => ScaleTransition(
-                scale: Tween(begin: 1.0, end: 1.03).animate(animation),
-                child: Material(type: MaterialType.transparency, child: child),
-              ),
-              itemBuilder: (context, i) => builder(context, i)!,
-            ),
+            onMove: _move,
             itemBuilder: (_, divide, i) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _DivideCard(
@@ -173,10 +167,13 @@ class _MonthDividesState extends State<_MonthDivides> {
 }
 
 /// Unallocated money and how the income is shared.
-class _Overview extends StatelessWidget {
-  const _Overview({required this.record});
+class DivideOverview extends StatelessWidget {
+  const DivideOverview({super.key, required this.record, this.warning});
 
   final MonthRecord record;
+
+  /// Said in place of the usual warning when too much is divided.
+  final String? warning;
 
   @override
   Widget build(BuildContext context) {
@@ -223,8 +220,9 @@ class _Overview extends StatelessWidget {
           if (over > 0) ...[
             const SizedBox(height: 16),
             WarningBox(
-              'You have divided ${context.money(over)} more than your income. '
-              'Make a divide smaller to fix it.',
+              warning ??
+                  'You have divided ${context.money(over)} more than your '
+                      'income. Make a divide smaller to fix it.',
             ),
           ],
           if (record.total == 0 && record.divides.isNotEmpty) ...[
@@ -247,6 +245,42 @@ class _Overview extends StatelessWidget {
   }
 }
 
+/// Opens the templates, and saves the month's divides into one.
+class _TemplatePills extends StatelessWidget {
+  const _TemplatePills({required this.month});
+
+  final Month month;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.store;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        DarkPill(
+          icon: Icons.bookmarks_outlined,
+          label: 'Templates',
+          onTap: () => openTemplates(context, month),
+        ),
+        if (store.templateToUpdate(month) case final template?)
+          DarkPill(
+            icon: Icons.sync_rounded,
+            label: 'Update template',
+            onTap: () => showUpdateTemplateSheet(context, month, template),
+          ),
+        if (store.record(month).divides.isNotEmpty)
+          DarkPill(
+            icon: Icons.bookmark_add_outlined,
+            label: 'Save this month as template',
+            onTap: () => showSaveAsTemplateSheet(context, month),
+          ),
+      ],
+    );
+  }
+}
+
+/// Offers the ways to begin a month: a template, the month before, or nothing.
 class _Empty extends StatelessWidget {
   const _Empty({
     required this.month,
@@ -261,37 +295,70 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void create() => showDivideSheet(context, month);
-    return switch (copyFrom) {
-      null => EmptyCard(
+    final templates = context.store.templates;
+    final copyFrom = this.copyFrom;
+    if (templates.isEmpty && copyFrom == null) {
+      return EmptyCard(
         icon: Icons.donut_large_rounded,
         title: 'Divide your income',
         text:
             'Create a divide for each thing your money is for, such as '
             'Transport, Savings and Food.',
         action: PrimaryButton(label: 'Create a divide', onTap: create),
-      ),
-      final from => EmptyCard(
-        icon: Icons.copy_all_rounded,
-        title: 'Start ${month.name}',
-        text:
-            'Copy the divides and sub-items of ${from.label}. Percentages are '
-            'worked out again for this month, and ${from.name} stays as it is.',
-        action: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
+      );
+    }
+    final suggested =
+        templates.length == 1 || (templates.firstOrNull?.isDefault ?? false)
+        ? templates.first
+        : null;
+    Future<void> choose() async {
+      final chosen = await showTemplateChoice(context);
+      if (chosen != null && context.mounted) {
+        await startWithTemplate(context, month, chosen);
+      }
+    }
+
+    return EmptyCard(
+      // With templates there are up to four buttons to show.
+      icon: templates.isEmpty ? Icons.copy_all_rounded : null,
+      title: 'Start ${month.name}',
+      text: switch (copyFrom) {
+        final from? when templates.isEmpty =>
+          'Copy the divides and sub-items of ${from.label}. Percentages are '
+              'worked out again for this month, and ${from.name} stays as it '
+              'is.',
+        _ => 'Percentages are worked out from the income of ${month.name}.',
+      },
+      action: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          if (suggested != null)
             SaveButton(
-              label: 'Copy from ${from.label}',
-              onSave: () => onCopy(from),
+              label: 'Use ${suggested.name}',
+              onSave: () => startWithTemplate(context, month, suggested),
             ),
-            PrimaryButton.quiet(
-              label: 'Start with a new divide',
-              onTap: create,
-            ),
-          ],
-        ),
+          if (templates.length > 1)
+            suggested == null
+                ? PrimaryButton(label: 'Choose a template', onTap: choose)
+                : PrimaryButton.quiet(
+                    label: 'Choose another template',
+                    onTap: choose,
+                  ),
+          if (copyFrom case final from?)
+            templates.isEmpty
+                ? SaveButton(
+                    label: 'Copy from ${from.label}',
+                    onSave: () => onCopy(from),
+                  )
+                : SaveButton.quiet(
+                    label: 'Copy from ${from.label}',
+                    onSave: () => onCopy(from),
+                  ),
+          PrimaryButton.quiet(label: 'Start empty', onTap: create),
+        ],
       ),
-    };
+    );
   }
 }
 
@@ -328,23 +395,7 @@ class _DivideCard extends StatelessWidget {
                 ),
               ),
               if (handleIndex case final index?)
-                ReorderableDragStartListener(
-                  index: index,
-                  child: Semantics(
-                    label: 'Drag to move ${divide.name}',
-                    child: const SizedBox(
-                      width: 38,
-                      height: 56,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Icon(
-                          Icons.drag_handle_rounded,
-                          color: AppColors.mutedOnLight,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                DragHandle(index: index, name: divide.name),
             ],
           ),
           Pressable(

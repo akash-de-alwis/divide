@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' show Value;
+
 import '../util/money.dart';
 import '../util/month.dart';
 import 'app_database.dart';
@@ -25,6 +27,24 @@ class DivideDetails {
 
   /// Hundredths of a percent.
   final int? percentPoints;
+
+  DivideDetails trimmed() => DivideDetails(
+    name: name.trim(),
+    icon: icon,
+    colour: colour,
+    kind: kind,
+    fixedCents: fixedCents,
+    percentPoints: percentPoints,
+  );
+
+  DividesCompanion toColumns() => DividesCompanion(
+    name: Value(name.trim()),
+    icon: Value(icon),
+    colour: Value(colour),
+    kind: Value(kind),
+    fixedCents: Value(fixedCents),
+    percentPoints: Value(percentPoints),
+  );
 }
 
 /// What the owner chooses for a cost, or for money moved into or out of

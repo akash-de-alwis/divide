@@ -12,6 +12,27 @@ import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
+import 'generated/schema_v4.dart' as v4;
+
+/// What an old version saved, by table. Months are read by column, because they
+/// have one more since.
+const _tables = {
+  'months': 'id, salary_cents, salary_added_at',
+  'incomes': '*',
+  'divides': '*',
+  'sub_items': '*',
+  'entries': '*',
+  'settings': '*',
+};
+
+Future<List<Object>> rows(GeneratedDatabase db) async => [
+  for (final MapEntry(key: table, value: columns) in _tables.entries)
+    for (final row
+        in await db
+            .customSelect('SELECT $columns FROM $table ORDER BY 1')
+            .get())
+      row.data,
+];
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -140,20 +161,6 @@ void main() {
     ]) {
       await old.customStatement(sql);
     }
-    const tables = [
-      'months',
-      'incomes',
-      'divides',
-      'sub_items',
-      'entries',
-      'settings',
-    ];
-    Future<List<Object>> rows(GeneratedDatabase db) async => [
-      for (final table in tables)
-        for (final row
-            in await db.customSelect('SELECT * FROM $table ORDER BY 1').get())
-          row.data,
-    ];
     final before = await rows(old);
     expect(before, hasLength(14));
     await old.close();
@@ -186,6 +193,54 @@ void main() {
       [for (final d in store.record(november).divides) d.saved],
       [for (final d in past.divides) d.saved],
     );
+    await db.close();
+  });
+
+  test('1.1.0 data stays exactly as it was, and can fill a template', () async {
+    final schema = await verifier.schemaAt(4);
+    final old = v4.DatabaseAtV4(schema.newConnection());
+    const added = '2026-12-25T10:00:00.000 +05:30';
+    for (final sql in [
+      "INSERT INTO months VALUES (202611, 15000000, '$added'), "
+          '(202612, NULL, NULL)',
+      "INSERT INTO incomes VALUES (7, 202612, 250050, 'Bonus', '$added')",
+      "INSERT INTO divides VALUES (3, 202611, 1, 'Food', 'food', 'green', "
+          "'spending', 30000, NULL), (4, 202611, 0, 'Savings', 'savings', "
+          "'blue', 'savings', NULL, 3333), (8, 202612, 0, 'Bus', 'bus', "
+          "'teal', 'spending', NULL, NULL)",
+      "INSERT INTO sub_items VALUES (9, 3, 'Rice', 20000), "
+          "(12, 8, 'Town', 45000), (13, 8, 'Tuk', NULL)",
+      "INSERT INTO entries VALUES (1, 202611, 3, 9, 700, 0, 20261105, 'A'), "
+          "(2, 202611, 4, NULL, 50, 1, 20261106, ''), "
+          "(5, 202612, 8, 13, 800, 0, 20261201, 'B'), "
+          "(6, 202612, NULL, NULL, 900, 0, 20261202, '')",
+      "INSERT INTO settings VALUES ('name', 'Nimal')",
+    ]) {
+      await old.customStatement(sql);
+    }
+    final before = await rows(old);
+    expect(before, hasLength(14));
+    await old.close();
+
+    final db = AppDatabase(schema.newConnection());
+    final store = AppStore(open: () => db, now: () => testDay);
+    await store.load();
+    expect(store.failed, isFalse);
+    expect(store.templates, isEmpty);
+    expect(await rows(db), before);
+    expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+
+    // Making, changing and deleting a template leaves it all alone too.
+    const december = Month(2026, 12);
+    await store.saveMonthAsTemplate(december, 'Normal month');
+    final template = store.templates.single;
+    expect(template.divides.single.items, [
+      (name: 'Town', cents: 45000),
+      (name: 'Tuk', cents: null),
+    ]);
+    await store.saveTemplate('Other', const [], id: template.id);
+    await store.deleteTemplate(template.id);
+    expect(await rows(db), before);
     await db.close();
   });
 }

@@ -224,7 +224,7 @@ Future<String?> showNoteSheet(
 }) => showAppSheet<String>(
   context,
   title: 'Note',
-  builder: (context) => _TextForm(
+  builder: (context) => TextSheetForm(
     initial: note,
     hint: hint,
     maxLength: noteLength,
@@ -237,7 +237,7 @@ Future<String?> showNoteSheet(
 Future<void> showNameSheet(BuildContext context) => showAppSheet<void>(
   context,
   title: 'Your name',
-  builder: (context) => _TextForm(
+  builder: (context) => TextSheetForm(
     initial: context.readStore.name ?? '',
     hint: 'Your name',
     maxLength: nameLength,
@@ -250,14 +250,18 @@ Future<void> showNameSheet(BuildContext context) => showAppSheet<void>(
   ),
 );
 
-class _TextForm extends StatefulWidget {
-  const _TextForm({
+/// One line of text with a save button, for a sheet.
+class TextSheetForm extends StatefulWidget {
+  const TextSheetForm({
+    super.key,
     required this.initial,
     required this.hint,
     required this.maxLength,
     required this.buttonLabel,
     required this.onSave,
     this.allowEmpty = false,
+    this.problemOf,
+    this.note,
     this.capitalization = TextCapitalization.sentences,
   });
 
@@ -267,13 +271,19 @@ class _TextForm extends StatefulWidget {
   final String buttonLabel;
   final Future<void> Function(String text) onSave;
   final bool allowEmpty;
+
+  /// Why a text cannot be saved, shown on the button, or null when it can.
+  final String? Function(String text)? problemOf;
+
+  /// Explains above the field what will happen.
+  final String? note;
   final TextCapitalization capitalization;
 
   @override
-  State<_TextForm> createState() => _TextFormState();
+  State<TextSheetForm> createState() => _TextSheetFormState();
 }
 
-class _TextFormState extends State<_TextForm> {
+class _TextSheetFormState extends State<TextSheetForm> {
   late final _text = TextEditingController(text: widget.initial);
 
   @override
@@ -287,6 +297,13 @@ class _TextFormState extends State<_TextForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (widget.note case final note?) ...[
+          Text(
+            note,
+            style: appText(14, color: AppColors.mutedOnLight, height: 1.4),
+          ),
+          const SizedBox(height: 14),
+        ],
         AppTextField(
           controller: _text,
           hint: widget.hint,
@@ -297,12 +314,16 @@ class _TextFormState extends State<_TextForm> {
         const SizedBox(height: 16),
         ValueListenableBuilder(
           valueListenable: _text,
-          builder: (context, value, _) => SaveButton(
-            label: widget.buttonLabel,
-            onSave: value.text.trim().isEmpty && !widget.allowEmpty
-                ? null
-                : () => widget.onSave(_text.text.trim()),
-          ),
+          builder: (context, value, _) {
+            final text = value.text.trim();
+            final problem = widget.problemOf?.call(text);
+            return SaveButton(
+              label: problem ?? widget.buttonLabel,
+              onSave: problem != null || text.isEmpty && !widget.allowEmpty
+                  ? null
+                  : () => widget.onSave(_text.text.trim()),
+            );
+          },
         ),
       ],
     );

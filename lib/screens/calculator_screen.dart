@@ -24,6 +24,7 @@ Future<AmountEntry?> calculateAmount(
   required AmountEntry entry,
   bool isPercent = false,
   int? divide,
+  bool ofMonth = true,
 }) {
   FocusScope.of(context).unfocus();
   return _open(
@@ -33,6 +34,7 @@ Future<AmountEntry?> calculateAmount(
       start: entry,
       isPercent: isPercent,
       divide: divide,
+      ofMonth: ofMonth,
     ),
   );
 }
@@ -50,6 +52,7 @@ class CalculatorScreen extends StatefulWidget {
     this.start,
     this.isPercent = false,
     this.divide,
+    this.ofMonth = true,
   });
 
   /// The quick buttons use this month's salary and divides.
@@ -63,6 +66,10 @@ class CalculatorScreen extends StatefulWidget {
 
   /// The divide whose sub-items are offered for splitting; null offers all.
   final int? divide;
+
+  /// Whether to show the quick buttons. They read and change what is saved in
+  /// [month], so an amount of a template must not have them.
+  final bool ofMonth;
 
   @override
   State<CalculatorScreen> createState() => _CalculatorScreenState();
@@ -269,7 +276,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     ),
                   ),
                   // Percentages of money make no sense as a percentage.
-                  if (!widget.isPercent)
+                  if (!widget.isPercent && widget.ofMonth)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                       child: Row(

@@ -8,13 +8,14 @@ import 'list_row.dart';
 class EmptyCard extends StatelessWidget {
   const EmptyCard({
     super.key,
-    required this.icon,
+    this.icon,
     required this.title,
     required this.text,
     this.action,
   });
 
-  final IconData icon;
+  /// Left out where the actions need the room.
+  final IconData? icon;
   final String title;
   final String text;
 
@@ -24,11 +25,16 @@ class EmptyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard.white(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+      padding: EdgeInsets.symmetric(
+        horizontal: 24,
+        vertical: icon == null ? 24 : 36,
+      ),
       child: Column(
         children: [
-          IconCircle(icon: icon, size: 64),
-          const SizedBox(height: 18),
+          if (icon case final icon?) ...[
+            IconCircle(icon: icon, size: 64),
+            const SizedBox(height: 18),
+          ],
           Text(
             title,
             textAlign: TextAlign.center,

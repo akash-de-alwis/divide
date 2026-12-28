@@ -7,6 +7,7 @@ import '../util/money.dart';
 import '../util/month.dart';
 import 'app_database.dart';
 import 'backup.dart';
+import 'divide_plan.dart';
 import 'divide_record.dart';
 import 'month_record.dart';
 
@@ -27,6 +28,7 @@ class AppStore extends ChangeNotifier {
 
   Map<String, String> _settings = {};
   Map<Month, MonthRecord> _records = {};
+  List<TemplateRecord> _templates = const [];
   Month _today;
   Month _selected;
   bool _failed = false;
@@ -67,8 +69,30 @@ class AppStore extends ChangeNotifier {
     null => null,
   };
 
-  /// Whether any month has something in it.
-  bool get hasData => records.any((record) => !record.isEmpty);
+  /// Whether any month has something in it, or a template was made.
+  bool get hasData =>
+      _templates.isNotEmpty || records.any((record) => !record.isEmpty);
+
+  /// The default first, then the oldest.
+  List<TemplateRecord> get templates => _templates;
+
+  TemplateRecord? template(int? id) {
+    for (final template in _templates) {
+      if (template.id == id) return template;
+    }
+    return null;
+  }
+
+  /// The template that [month] came from, when the month's divides are not the
+  /// same as the template's any more.
+  TemplateRecord? templateToUpdate(Month month) {
+    final record = this.record(month);
+    final template = this.template(record.template);
+    if (template == null || record.divides.isEmpty) return null;
+    return samePlans(plansOf(record.divides), template.divides)
+        ? null
+        : template;
+  }
 
   /// How much is saved, for comparing it with a backup.
   int get monthCount => records.where((record) => !record.isEmpty).length;
@@ -156,8 +180,18 @@ class AppStore extends ChangeNotifier {
 
   Future<void> _read() async {
     final db = _db!;
-    final (:settings, :months, :incomes, :divides, :subItems, :entries) =
-        await db.readAll();
+    final data = await db.readAll();
+    final (
+      :settings,
+      templates: _,
+      templateDivides: _,
+      templateItems: _,
+      :months,
+      :incomes,
+      :divides,
+      :subItems,
+      :entries,
+    ) = data;
     incomes.sort((a, b) => b.id.compareTo(a.id));
     divides.sort((a, b) => a.position.compareTo(b.position));
     subItems.sort((a, b) => a.id.compareTo(b.id));
@@ -169,12 +203,14 @@ class AppStore extends ChangeNotifier {
       if (entry.divide case final id?) (byDivide[id] ??= []).add(entry);
     }
     _settings = settings;
+    _templates = templateRecords(data);
     _records = {
       for (final row in months)
         Month.fromId(row.id): MonthRecord(
           Month.fromId(row.id),
           salary: row.salaryCents,
           salaryAddedAt: row.salaryAddedAt?.toLocal(),
+          template: row.template,
           incomes: [
             for (final income in incomes)
               if (income.month == row.id) income,
@@ -282,6 +318,9 @@ class AppStore extends ChangeNotifier {
           _lastBackup: '${dayId(backup.made)}',
           _nextReminder: _nextMonth,
         },
+        templates: backup.data.templates,
+        templateDivides: backup.data.templateDivides,
+        templateItems: backup.data.templateItems,
         months: backup.data.months,
         incomes: backup.data.incomes,
         divides: backup.data.divides,
@@ -317,19 +356,10 @@ class AppStore extends ChangeNotifier {
   Future<void> deleteIncome(int id) => _change((db) => db.deleteIncome(id));
 
   Future<void> addDivide(Month month, DivideDetails details) =>
-      _change((db) => db.addDivide(month, _columns(details)));
+      _change((db) => db.addDivide(month, details.toColumns()));
 
   Future<void> updateDivide(int id, DivideDetails details) =>
-      _change((db) => db.updateDivide(id, _columns(details)));
-
-  static DividesCompanion _columns(DivideDetails details) => DividesCompanion(
-    name: Value(details.name.trim()),
-    icon: Value(details.icon),
-    colour: Value(details.colour),
-    kind: Value(details.kind),
-    fixedCents: Value(details.fixedCents),
-    percentPoints: Value(details.percentPoints),
-  );
+      _change((db) => db.updateDivide(id, details.toColumns()));
 
   Future<void> deleteDivide(int id) => _change((db) => db.deleteDivide(id));
 
@@ -338,6 +368,48 @@ class AppStore extends ChangeNotifier {
 
   Future<void> copyDivides(Month from, Month to) =>
       _change((db) => db.copyDivides(from, to));
+
+  /// Adds the divides of a template, or what the owner made of them, to
+  /// [month]. Costs are never removed, and neither is a divide that has some.
+  Future<void> usePlans(
+    Month month,
+    List<DividePlan> plans, {
+    required TemplateUse use,
+    required int template,
+  }) =>
+      _change((db) => db.usePlans(month, plans, use: use, template: template));
+
+  /// Adds a template, or changes the one with this [id]. No month changes.
+  Future<void> saveTemplate(String name, List<DividePlan> plans, {int? id}) =>
+      _change((db) => db.saveTemplate(id, name.trim(), plans));
+
+  /// Makes a new template of the divides of [month].
+  Future<void> saveMonthAsTemplate(Month month, String name) => _change(
+    (db) => db.saveTemplate(
+      null,
+      name.trim(),
+      plansOf(record(month).divides),
+      month: month,
+    ),
+  );
+
+  /// Gives [template] the divides that [month] has now.
+  Future<void> updateTemplate(TemplateRecord template, Month month) => _change(
+    (db) => db.saveTemplate(
+      template.id,
+      template.name,
+      plansOf(record(month).divides),
+    ),
+  );
+
+  Future<void> renameTemplate(int id, String name) =>
+      _change((db) => db.renameTemplate(id, name.trim()));
+
+  Future<void> deleteTemplate(int id) => _change((db) => db.deleteTemplate(id));
+
+  /// Null leaves no default.
+  Future<void> setDefaultTemplate(int? id) =>
+      _change((db) => db.setDefaultTemplate(id));
 
   /// Without [cents] the sub-item has no amount yet.
   Future<void> addSubItem(int divide, String name, int? cents) =>

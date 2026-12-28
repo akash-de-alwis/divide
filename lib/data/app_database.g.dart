@@ -3,6 +3,1137 @@
 part of 'app_database.dart';
 
 // ignore_for_file: type=lint
+class $TemplatesTable extends Templates
+    with TableInfo<$TemplatesTable, Template> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TemplatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isDefaultMeta = const VerificationMeta(
+    'isDefault',
+  );
+  @override
+  late final GeneratedColumn<bool> isDefault = GeneratedColumn<bool>(
+    'is_default',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_default" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, isDefault];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'templates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Template> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('is_default')) {
+      context.handle(
+        _isDefaultMeta,
+        isDefault.isAcceptableOrUnknown(data['is_default']!, _isDefaultMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isDefaultMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Template map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Template(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      isDefault: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_default'],
+      )!,
+    );
+  }
+
+  @override
+  $TemplatesTable createAlias(String alias) {
+    return $TemplatesTable(attachedDatabase, alias);
+  }
+}
+
+class Template extends DataClass implements Insertable<Template> {
+  final int id;
+  final String name;
+
+  /// Whether it is suggested first. At most one is.
+  final bool isDefault;
+  const Template({
+    required this.id,
+    required this.name,
+    required this.isDefault,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['is_default'] = Variable<bool>(isDefault);
+    return map;
+  }
+
+  TemplatesCompanion toCompanion(bool nullToAbsent) {
+    return TemplatesCompanion(
+      id: Value(id),
+      name: Value(name),
+      isDefault: Value(isDefault),
+    );
+  }
+
+  factory Template.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Template(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      isDefault: serializer.fromJson<bool>(json['isDefault']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'isDefault': serializer.toJson<bool>(isDefault),
+    };
+  }
+
+  Template copyWith({int? id, String? name, bool? isDefault}) => Template(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    isDefault: isDefault ?? this.isDefault,
+  );
+  Template copyWithCompanion(TemplatesCompanion data) {
+    return Template(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Template(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('isDefault: $isDefault')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, isDefault);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Template &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.isDefault == this.isDefault);
+}
+
+class TemplatesCompanion extends UpdateCompanion<Template> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<bool> isDefault;
+  const TemplatesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.isDefault = const Value.absent(),
+  });
+  TemplatesCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required bool isDefault,
+  }) : name = Value(name),
+       isDefault = Value(isDefault);
+  static Insertable<Template> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<bool>? isDefault,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (isDefault != null) 'is_default': isDefault,
+    });
+  }
+
+  TemplatesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<bool>? isDefault,
+  }) {
+    return TemplatesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      isDefault: isDefault ?? this.isDefault,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (isDefault.present) {
+      map['is_default'] = Variable<bool>(isDefault.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TemplatesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('isDefault: $isDefault')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TemplateDividesTable extends TemplateDivides
+    with TableInfo<$TemplateDividesTable, TemplateDivide> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TemplateDividesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _templateMeta = const VerificationMeta(
+    'template',
+  );
+  @override
+  late final GeneratedColumn<int> template = GeneratedColumn<int>(
+    'template',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES templates (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DivideIcon, String> icon =
+      GeneratedColumn<String>(
+        'icon',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<DivideIcon>($TemplateDividesTable.$convertericon);
+  @override
+  late final GeneratedColumnWithTypeConverter<DivideColour, String> colour =
+      GeneratedColumn<String>(
+        'colour',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<DivideColour>($TemplateDividesTable.$convertercolour);
+  @override
+  late final GeneratedColumnWithTypeConverter<DivideKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<DivideKind>($TemplateDividesTable.$converterkind);
+  static const VerificationMeta _fixedCentsMeta = const VerificationMeta(
+    'fixedCents',
+  );
+  @override
+  late final GeneratedColumn<int> fixedCents = GeneratedColumn<int>(
+    'fixed_cents',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(fixedCents).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _percentPointsMeta = const VerificationMeta(
+    'percentPoints',
+  );
+  @override
+  late final GeneratedColumn<int> percentPoints = GeneratedColumn<int>(
+    'percent_points',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(percentPoints).isBetweenValues(1, 10000),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    template,
+    position,
+    name,
+    icon,
+    colour,
+    kind,
+    fixedCents,
+    percentPoints,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'template_divides';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TemplateDivide> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('template')) {
+      context.handle(
+        _templateMeta,
+        template.isAcceptableOrUnknown(data['template']!, _templateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_templateMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('fixed_cents')) {
+      context.handle(
+        _fixedCentsMeta,
+        fixedCents.isAcceptableOrUnknown(data['fixed_cents']!, _fixedCentsMeta),
+      );
+    }
+    if (data.containsKey('percent_points')) {
+      context.handle(
+        _percentPointsMeta,
+        percentPoints.isAcceptableOrUnknown(
+          data['percent_points']!,
+          _percentPointsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TemplateDivide map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TemplateDivide(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      template: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}template'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      icon: $TemplateDividesTable.$convertericon.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}icon'],
+        )!,
+      ),
+      colour: $TemplateDividesTable.$convertercolour.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}colour'],
+        )!,
+      ),
+      kind: $TemplateDividesTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      fixedCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fixed_cents'],
+      ),
+      percentPoints: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}percent_points'],
+      ),
+    );
+  }
+
+  @override
+  $TemplateDividesTable createAlias(String alias) {
+    return $TemplateDividesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<DivideIcon, String, String> $convertericon =
+      const EnumNameConverter<DivideIcon>(DivideIcon.values);
+  static JsonTypeConverter2<DivideColour, String, String> $convertercolour =
+      const EnumNameConverter<DivideColour>(DivideColour.values);
+  static JsonTypeConverter2<DivideKind, String, String> $converterkind =
+      const EnumNameConverter<DivideKind>(DivideKind.values);
+}
+
+class TemplateDivide extends DataClass implements Insertable<TemplateDivide> {
+  final int id;
+  final int template;
+  final int position;
+  final String name;
+  final DivideIcon icon;
+  final DivideColour colour;
+  final DivideKind kind;
+  final int? fixedCents;
+  final int? percentPoints;
+  const TemplateDivide({
+    required this.id,
+    required this.template,
+    required this.position,
+    required this.name,
+    required this.icon,
+    required this.colour,
+    required this.kind,
+    this.fixedCents,
+    this.percentPoints,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['template'] = Variable<int>(template);
+    map['position'] = Variable<int>(position);
+    map['name'] = Variable<String>(name);
+    {
+      map['icon'] = Variable<String>(
+        $TemplateDividesTable.$convertericon.toSql(icon),
+      );
+    }
+    {
+      map['colour'] = Variable<String>(
+        $TemplateDividesTable.$convertercolour.toSql(colour),
+      );
+    }
+    {
+      map['kind'] = Variable<String>(
+        $TemplateDividesTable.$converterkind.toSql(kind),
+      );
+    }
+    if (!nullToAbsent || fixedCents != null) {
+      map['fixed_cents'] = Variable<int>(fixedCents);
+    }
+    if (!nullToAbsent || percentPoints != null) {
+      map['percent_points'] = Variable<int>(percentPoints);
+    }
+    return map;
+  }
+
+  TemplateDividesCompanion toCompanion(bool nullToAbsent) {
+    return TemplateDividesCompanion(
+      id: Value(id),
+      template: Value(template),
+      position: Value(position),
+      name: Value(name),
+      icon: Value(icon),
+      colour: Value(colour),
+      kind: Value(kind),
+      fixedCents: fixedCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fixedCents),
+      percentPoints: percentPoints == null && nullToAbsent
+          ? const Value.absent()
+          : Value(percentPoints),
+    );
+  }
+
+  factory TemplateDivide.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TemplateDivide(
+      id: serializer.fromJson<int>(json['id']),
+      template: serializer.fromJson<int>(json['template']),
+      position: serializer.fromJson<int>(json['position']),
+      name: serializer.fromJson<String>(json['name']),
+      icon: $TemplateDividesTable.$convertericon.fromJson(
+        serializer.fromJson<String>(json['icon']),
+      ),
+      colour: $TemplateDividesTable.$convertercolour.fromJson(
+        serializer.fromJson<String>(json['colour']),
+      ),
+      kind: $TemplateDividesTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      fixedCents: serializer.fromJson<int?>(json['fixedCents']),
+      percentPoints: serializer.fromJson<int?>(json['percentPoints']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'template': serializer.toJson<int>(template),
+      'position': serializer.toJson<int>(position),
+      'name': serializer.toJson<String>(name),
+      'icon': serializer.toJson<String>(
+        $TemplateDividesTable.$convertericon.toJson(icon),
+      ),
+      'colour': serializer.toJson<String>(
+        $TemplateDividesTable.$convertercolour.toJson(colour),
+      ),
+      'kind': serializer.toJson<String>(
+        $TemplateDividesTable.$converterkind.toJson(kind),
+      ),
+      'fixedCents': serializer.toJson<int?>(fixedCents),
+      'percentPoints': serializer.toJson<int?>(percentPoints),
+    };
+  }
+
+  TemplateDivide copyWith({
+    int? id,
+    int? template,
+    int? position,
+    String? name,
+    DivideIcon? icon,
+    DivideColour? colour,
+    DivideKind? kind,
+    Value<int?> fixedCents = const Value.absent(),
+    Value<int?> percentPoints = const Value.absent(),
+  }) => TemplateDivide(
+    id: id ?? this.id,
+    template: template ?? this.template,
+    position: position ?? this.position,
+    name: name ?? this.name,
+    icon: icon ?? this.icon,
+    colour: colour ?? this.colour,
+    kind: kind ?? this.kind,
+    fixedCents: fixedCents.present ? fixedCents.value : this.fixedCents,
+    percentPoints: percentPoints.present
+        ? percentPoints.value
+        : this.percentPoints,
+  );
+  TemplateDivide copyWithCompanion(TemplateDividesCompanion data) {
+    return TemplateDivide(
+      id: data.id.present ? data.id.value : this.id,
+      template: data.template.present ? data.template.value : this.template,
+      position: data.position.present ? data.position.value : this.position,
+      name: data.name.present ? data.name.value : this.name,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      colour: data.colour.present ? data.colour.value : this.colour,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      fixedCents: data.fixedCents.present
+          ? data.fixedCents.value
+          : this.fixedCents,
+      percentPoints: data.percentPoints.present
+          ? data.percentPoints.value
+          : this.percentPoints,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TemplateDivide(')
+          ..write('id: $id, ')
+          ..write('template: $template, ')
+          ..write('position: $position, ')
+          ..write('name: $name, ')
+          ..write('icon: $icon, ')
+          ..write('colour: $colour, ')
+          ..write('kind: $kind, ')
+          ..write('fixedCents: $fixedCents, ')
+          ..write('percentPoints: $percentPoints')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    template,
+    position,
+    name,
+    icon,
+    colour,
+    kind,
+    fixedCents,
+    percentPoints,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TemplateDivide &&
+          other.id == this.id &&
+          other.template == this.template &&
+          other.position == this.position &&
+          other.name == this.name &&
+          other.icon == this.icon &&
+          other.colour == this.colour &&
+          other.kind == this.kind &&
+          other.fixedCents == this.fixedCents &&
+          other.percentPoints == this.percentPoints);
+}
+
+class TemplateDividesCompanion extends UpdateCompanion<TemplateDivide> {
+  final Value<int> id;
+  final Value<int> template;
+  final Value<int> position;
+  final Value<String> name;
+  final Value<DivideIcon> icon;
+  final Value<DivideColour> colour;
+  final Value<DivideKind> kind;
+  final Value<int?> fixedCents;
+  final Value<int?> percentPoints;
+  const TemplateDividesCompanion({
+    this.id = const Value.absent(),
+    this.template = const Value.absent(),
+    this.position = const Value.absent(),
+    this.name = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.colour = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.fixedCents = const Value.absent(),
+    this.percentPoints = const Value.absent(),
+  });
+  TemplateDividesCompanion.insert({
+    this.id = const Value.absent(),
+    required int template,
+    required int position,
+    required String name,
+    required DivideIcon icon,
+    required DivideColour colour,
+    required DivideKind kind,
+    this.fixedCents = const Value.absent(),
+    this.percentPoints = const Value.absent(),
+  }) : template = Value(template),
+       position = Value(position),
+       name = Value(name),
+       icon = Value(icon),
+       colour = Value(colour),
+       kind = Value(kind);
+  static Insertable<TemplateDivide> custom({
+    Expression<int>? id,
+    Expression<int>? template,
+    Expression<int>? position,
+    Expression<String>? name,
+    Expression<String>? icon,
+    Expression<String>? colour,
+    Expression<String>? kind,
+    Expression<int>? fixedCents,
+    Expression<int>? percentPoints,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (template != null) 'template': template,
+      if (position != null) 'position': position,
+      if (name != null) 'name': name,
+      if (icon != null) 'icon': icon,
+      if (colour != null) 'colour': colour,
+      if (kind != null) 'kind': kind,
+      if (fixedCents != null) 'fixed_cents': fixedCents,
+      if (percentPoints != null) 'percent_points': percentPoints,
+    });
+  }
+
+  TemplateDividesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? template,
+    Value<int>? position,
+    Value<String>? name,
+    Value<DivideIcon>? icon,
+    Value<DivideColour>? colour,
+    Value<DivideKind>? kind,
+    Value<int?>? fixedCents,
+    Value<int?>? percentPoints,
+  }) {
+    return TemplateDividesCompanion(
+      id: id ?? this.id,
+      template: template ?? this.template,
+      position: position ?? this.position,
+      name: name ?? this.name,
+      icon: icon ?? this.icon,
+      colour: colour ?? this.colour,
+      kind: kind ?? this.kind,
+      fixedCents: fixedCents ?? this.fixedCents,
+      percentPoints: percentPoints ?? this.percentPoints,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (template.present) {
+      map['template'] = Variable<int>(template.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(
+        $TemplateDividesTable.$convertericon.toSql(icon.value),
+      );
+    }
+    if (colour.present) {
+      map['colour'] = Variable<String>(
+        $TemplateDividesTable.$convertercolour.toSql(colour.value),
+      );
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $TemplateDividesTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (fixedCents.present) {
+      map['fixed_cents'] = Variable<int>(fixedCents.value);
+    }
+    if (percentPoints.present) {
+      map['percent_points'] = Variable<int>(percentPoints.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TemplateDividesCompanion(')
+          ..write('id: $id, ')
+          ..write('template: $template, ')
+          ..write('position: $position, ')
+          ..write('name: $name, ')
+          ..write('icon: $icon, ')
+          ..write('colour: $colour, ')
+          ..write('kind: $kind, ')
+          ..write('fixedCents: $fixedCents, ')
+          ..write('percentPoints: $percentPoints')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TemplateItemsTable extends TemplateItems
+    with TableInfo<$TemplateItemsTable, TemplateItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TemplateItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _divideMeta = const VerificationMeta('divide');
+  @override
+  late final GeneratedColumn<int> divide = GeneratedColumn<int>(
+    'divide',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES template_divides (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _centsMeta = const VerificationMeta('cents');
+  @override
+  late final GeneratedColumn<int> cents = GeneratedColumn<int>(
+    'cents',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(cents).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, divide, name, cents];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'template_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TemplateItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('divide')) {
+      context.handle(
+        _divideMeta,
+        divide.isAcceptableOrUnknown(data['divide']!, _divideMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_divideMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('cents')) {
+      context.handle(
+        _centsMeta,
+        cents.isAcceptableOrUnknown(data['cents']!, _centsMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TemplateItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TemplateItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      divide: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}divide'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      cents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cents'],
+      ),
+    );
+  }
+
+  @override
+  $TemplateItemsTable createAlias(String alias) {
+    return $TemplateItemsTable(attachedDatabase, alias);
+  }
+}
+
+class TemplateItem extends DataClass implements Insertable<TemplateItem> {
+  final int id;
+  final int divide;
+  final String name;
+
+  /// Whole cents, or empty while the cost is not known.
+  final int? cents;
+  const TemplateItem({
+    required this.id,
+    required this.divide,
+    required this.name,
+    this.cents,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['divide'] = Variable<int>(divide);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || cents != null) {
+      map['cents'] = Variable<int>(cents);
+    }
+    return map;
+  }
+
+  TemplateItemsCompanion toCompanion(bool nullToAbsent) {
+    return TemplateItemsCompanion(
+      id: Value(id),
+      divide: Value(divide),
+      name: Value(name),
+      cents: cents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cents),
+    );
+  }
+
+  factory TemplateItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TemplateItem(
+      id: serializer.fromJson<int>(json['id']),
+      divide: serializer.fromJson<int>(json['divide']),
+      name: serializer.fromJson<String>(json['name']),
+      cents: serializer.fromJson<int?>(json['cents']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'divide': serializer.toJson<int>(divide),
+      'name': serializer.toJson<String>(name),
+      'cents': serializer.toJson<int?>(cents),
+    };
+  }
+
+  TemplateItem copyWith({
+    int? id,
+    int? divide,
+    String? name,
+    Value<int?> cents = const Value.absent(),
+  }) => TemplateItem(
+    id: id ?? this.id,
+    divide: divide ?? this.divide,
+    name: name ?? this.name,
+    cents: cents.present ? cents.value : this.cents,
+  );
+  TemplateItem copyWithCompanion(TemplateItemsCompanion data) {
+    return TemplateItem(
+      id: data.id.present ? data.id.value : this.id,
+      divide: data.divide.present ? data.divide.value : this.divide,
+      name: data.name.present ? data.name.value : this.name,
+      cents: data.cents.present ? data.cents.value : this.cents,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TemplateItem(')
+          ..write('id: $id, ')
+          ..write('divide: $divide, ')
+          ..write('name: $name, ')
+          ..write('cents: $cents')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, divide, name, cents);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TemplateItem &&
+          other.id == this.id &&
+          other.divide == this.divide &&
+          other.name == this.name &&
+          other.cents == this.cents);
+}
+
+class TemplateItemsCompanion extends UpdateCompanion<TemplateItem> {
+  final Value<int> id;
+  final Value<int> divide;
+  final Value<String> name;
+  final Value<int?> cents;
+  const TemplateItemsCompanion({
+    this.id = const Value.absent(),
+    this.divide = const Value.absent(),
+    this.name = const Value.absent(),
+    this.cents = const Value.absent(),
+  });
+  TemplateItemsCompanion.insert({
+    this.id = const Value.absent(),
+    required int divide,
+    required String name,
+    this.cents = const Value.absent(),
+  }) : divide = Value(divide),
+       name = Value(name);
+  static Insertable<TemplateItem> custom({
+    Expression<int>? id,
+    Expression<int>? divide,
+    Expression<String>? name,
+    Expression<int>? cents,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (divide != null) 'divide': divide,
+      if (name != null) 'name': name,
+      if (cents != null) 'cents': cents,
+    });
+  }
+
+  TemplateItemsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? divide,
+    Value<String>? name,
+    Value<int?>? cents,
+  }) {
+    return TemplateItemsCompanion(
+      id: id ?? this.id,
+      divide: divide ?? this.divide,
+      name: name ?? this.name,
+      cents: cents ?? this.cents,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (divide.present) {
+      map['divide'] = Variable<int>(divide.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (cents.present) {
+      map['cents'] = Variable<int>(cents.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TemplateItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('divide: $divide, ')
+          ..write('name: $name, ')
+          ..write('cents: $cents')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -41,8 +1172,27 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _templateMeta = const VerificationMeta(
+    'template',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, salaryCents, salaryAddedAt];
+  late final GeneratedColumn<int> template = GeneratedColumn<int>(
+    'template',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES templates (id) ON DELETE SET NULL',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    salaryCents,
+    salaryAddedAt,
+    template,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -76,6 +1226,12 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
         ),
       );
     }
+    if (data.containsKey('template')) {
+      context.handle(
+        _templateMeta,
+        template.isAcceptableOrUnknown(data['template']!, _templateMeta),
+      );
+    }
     return context;
   }
 
@@ -97,6 +1253,10 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}salary_added_at'],
       ),
+      template: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}template'],
+      ),
     );
   }
 
@@ -113,7 +1273,16 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
   /// Whole cents. Empty until the salary is added.
   final int? salaryCents;
   final DateTime? salaryAddedAt;
-  const MonthRow({required this.id, this.salaryCents, this.salaryAddedAt});
+
+  /// The template its divides came from, only to know which one "Update
+  /// template" means. The divides themselves are the month's own.
+  final int? template;
+  const MonthRow({
+    required this.id,
+    this.salaryCents,
+    this.salaryAddedAt,
+    this.template,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -123,6 +1292,9 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
     }
     if (!nullToAbsent || salaryAddedAt != null) {
       map['salary_added_at'] = Variable<DateTime>(salaryAddedAt);
+    }
+    if (!nullToAbsent || template != null) {
+      map['template'] = Variable<int>(template);
     }
     return map;
   }
@@ -136,6 +1308,9 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
       salaryAddedAt: salaryAddedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(salaryAddedAt),
+      template: template == null && nullToAbsent
+          ? const Value.absent()
+          : Value(template),
     );
   }
 
@@ -148,6 +1323,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
       id: serializer.fromJson<int>(json['id']),
       salaryCents: serializer.fromJson<int?>(json['salaryCents']),
       salaryAddedAt: serializer.fromJson<DateTime?>(json['salaryAddedAt']),
+      template: serializer.fromJson<int?>(json['template']),
     );
   }
   @override
@@ -157,6 +1333,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
       'id': serializer.toJson<int>(id),
       'salaryCents': serializer.toJson<int?>(salaryCents),
       'salaryAddedAt': serializer.toJson<DateTime?>(salaryAddedAt),
+      'template': serializer.toJson<int?>(template),
     };
   }
 
@@ -164,12 +1341,14 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
     int? id,
     Value<int?> salaryCents = const Value.absent(),
     Value<DateTime?> salaryAddedAt = const Value.absent(),
+    Value<int?> template = const Value.absent(),
   }) => MonthRow(
     id: id ?? this.id,
     salaryCents: salaryCents.present ? salaryCents.value : this.salaryCents,
     salaryAddedAt: salaryAddedAt.present
         ? salaryAddedAt.value
         : this.salaryAddedAt,
+    template: template.present ? template.value : this.template,
   );
   MonthRow copyWithCompanion(MonthsCompanion data) {
     return MonthRow(
@@ -180,6 +1359,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
       salaryAddedAt: data.salaryAddedAt.present
           ? data.salaryAddedAt.value
           : this.salaryAddedAt,
+      template: data.template.present ? data.template.value : this.template,
     );
   }
 
@@ -188,45 +1368,52 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
     return (StringBuffer('MonthRow(')
           ..write('id: $id, ')
           ..write('salaryCents: $salaryCents, ')
-          ..write('salaryAddedAt: $salaryAddedAt')
+          ..write('salaryAddedAt: $salaryAddedAt, ')
+          ..write('template: $template')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, salaryCents, salaryAddedAt);
+  int get hashCode => Object.hash(id, salaryCents, salaryAddedAt, template);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is MonthRow &&
           other.id == this.id &&
           other.salaryCents == this.salaryCents &&
-          other.salaryAddedAt == this.salaryAddedAt);
+          other.salaryAddedAt == this.salaryAddedAt &&
+          other.template == this.template);
 }
 
 class MonthsCompanion extends UpdateCompanion<MonthRow> {
   final Value<int> id;
   final Value<int?> salaryCents;
   final Value<DateTime?> salaryAddedAt;
+  final Value<int?> template;
   const MonthsCompanion({
     this.id = const Value.absent(),
     this.salaryCents = const Value.absent(),
     this.salaryAddedAt = const Value.absent(),
+    this.template = const Value.absent(),
   });
   MonthsCompanion.insert({
     this.id = const Value.absent(),
     this.salaryCents = const Value.absent(),
     this.salaryAddedAt = const Value.absent(),
+    this.template = const Value.absent(),
   });
   static Insertable<MonthRow> custom({
     Expression<int>? id,
     Expression<int>? salaryCents,
     Expression<DateTime>? salaryAddedAt,
+    Expression<int>? template,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (salaryCents != null) 'salary_cents': salaryCents,
       if (salaryAddedAt != null) 'salary_added_at': salaryAddedAt,
+      if (template != null) 'template': template,
     });
   }
 
@@ -234,11 +1421,13 @@ class MonthsCompanion extends UpdateCompanion<MonthRow> {
     Value<int>? id,
     Value<int?>? salaryCents,
     Value<DateTime?>? salaryAddedAt,
+    Value<int?>? template,
   }) {
     return MonthsCompanion(
       id: id ?? this.id,
       salaryCents: salaryCents ?? this.salaryCents,
       salaryAddedAt: salaryAddedAt ?? this.salaryAddedAt,
+      template: template ?? this.template,
     );
   }
 
@@ -254,6 +1443,9 @@ class MonthsCompanion extends UpdateCompanion<MonthRow> {
     if (salaryAddedAt.present) {
       map['salary_added_at'] = Variable<DateTime>(salaryAddedAt.value);
     }
+    if (template.present) {
+      map['template'] = Variable<int>(template.value);
+    }
     return map;
   }
 
@@ -262,7 +1454,8 @@ class MonthsCompanion extends UpdateCompanion<MonthRow> {
     return (StringBuffer('MonthsCompanion(')
           ..write('id: $id, ')
           ..write('salaryCents: $salaryCents, ')
-          ..write('salaryAddedAt: $salaryAddedAt')
+          ..write('salaryAddedAt: $salaryAddedAt, ')
+          ..write('template: $template')
           ..write(')'))
         .toString();
   }
@@ -2206,6 +3399,11 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final $TemplatesTable templates = $TemplatesTable(this);
+  late final $TemplateDividesTable templateDivides = $TemplateDividesTable(
+    this,
+  );
+  late final $TemplateItemsTable templateItems = $TemplateItemsTable(this);
   late final $MonthsTable months = $MonthsTable(this);
   late final $IncomesTable incomes = $IncomesTable(this);
   late final $DividesTable divides = $DividesTable(this);
@@ -2217,6 +3415,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
+    templates,
+    templateDivides,
+    templateItems,
     months,
     incomes,
     divides,
@@ -2226,6 +3427,27 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'templates',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('template_divides', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'template_divides',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('template_items', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'templates',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('months', kind: UpdateKind.update)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'divides',
@@ -2253,20 +3475,1171 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       const DriftDatabaseOptions(storeDateTimeAsText: true);
 }
 
+typedef $$TemplatesTableCreateCompanionBuilder = TemplatesCompanion Function({
+  Value<int> id,
+  required String name,
+  required bool isDefault,
+});
+typedef $$TemplatesTableUpdateCompanionBuilder = TemplatesCompanion Function({
+  Value<int> id,
+  Value<String> name,
+  Value<bool> isDefault,
+});
+
+final class $$TemplatesTableReferences
+    extends BaseReferences<_$AppDatabase, $TemplatesTable, Template> {
+  $$TemplatesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$TemplateDividesTable, List<TemplateDivide>>
+  _templateDividesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.templateDivides,
+    aliasName: 'templates__id__template_divides__template',
+  );
+
+  $$TemplateDividesTableProcessedTableManager get templateDividesRefs {
+    final manager = $$TemplateDividesTableTableManager(
+      $_db,
+      $_db.templateDivides,
+    ).filter((f) => f.template.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _templateDividesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$MonthsTable, List<MonthRow>> _monthsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.months,
+    aliasName: 'templates__id__months__template',
+  );
+
+  $$MonthsTableProcessedTableManager get monthsRefs {
+    final manager = $$MonthsTableTableManager(
+      $_db,
+      $_db.months,
+    ).filter((f) => f.template.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_monthsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$TemplatesTableFilterComposer
+    extends Composer<_$AppDatabase, $TemplatesTable> {
+  $$TemplatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> templateDividesRefs(
+    Expression<bool> Function($$TemplateDividesTableFilterComposer f) f,
+  ) {
+    final $$TemplateDividesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.templateDivides,
+      getReferencedColumn: (t) => t.template,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplateDividesTableFilterComposer(
+            $db: $db,
+            $table: $db.templateDivides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> monthsRefs(
+    Expression<bool> Function($$MonthsTableFilterComposer f) f,
+  ) {
+    final $$MonthsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.template,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableFilterComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$TemplatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $TemplatesTable> {
+  $$TemplatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TemplatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TemplatesTable> {
+  $$TemplatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDefault =>
+      $composableBuilder(column: $table.isDefault, builder: (column) => column);
+
+  Expression<T> templateDividesRefs<T extends Object>(
+    Expression<T> Function($$TemplateDividesTableAnnotationComposer a) f,
+  ) {
+    final $$TemplateDividesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.templateDivides,
+      getReferencedColumn: (t) => t.template,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplateDividesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.templateDivides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> monthsRefs<T extends Object>(
+    Expression<T> Function($$MonthsTableAnnotationComposer a) f,
+  ) {
+    final $$MonthsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.template,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$TemplatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TemplatesTable,
+          Template,
+          $$TemplatesTableFilterComposer,
+          $$TemplatesTableOrderingComposer,
+          $$TemplatesTableAnnotationComposer,
+          $$TemplatesTableCreateCompanionBuilder,
+          $$TemplatesTableUpdateCompanionBuilder,
+          (Template, $$TemplatesTableReferences),
+          Template,
+          PrefetchHooks Function({bool templateDividesRefs, bool monthsRefs})
+        > {
+  $$TemplatesTableTableManager(_$AppDatabase db, $TemplatesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TemplatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TemplatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TemplatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<bool> isDefault = const Value.absent(),
+          }) => TemplatesCompanion(id: id, name: name, isDefault: isDefault),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required bool isDefault,
+              }) => TemplatesCompanion.insert(
+                id: id,
+                name: name,
+                isDefault: isDefault,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TemplatesTable, Template>(table),
+                  $$TemplatesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({templateDividesRefs = false, monthsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (templateDividesRefs) db.templateDivides,
+                    if (monthsRefs) db.months,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (templateDividesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Template,
+                          $TemplatesTable,
+                          TemplateDivide,
+                          $TemplateDividesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TemplatesTableReferences
+                              ._templateDividesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TemplatesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).templateDividesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'template',
+                          typedResults: items,
+                        ),
+                      if (monthsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Template,
+                          $TemplatesTable,
+                          MonthRow,
+                          $MonthsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TemplatesTableReferences
+                              ._monthsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TemplatesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).monthsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'template',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$TemplatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TemplatesTable,
+      Template,
+      $$TemplatesTableFilterComposer,
+      $$TemplatesTableOrderingComposer,
+      $$TemplatesTableAnnotationComposer,
+      $$TemplatesTableCreateCompanionBuilder,
+      $$TemplatesTableUpdateCompanionBuilder,
+      (Template, $$TemplatesTableReferences),
+      Template,
+      PrefetchHooks Function({bool templateDividesRefs, bool monthsRefs})
+    >;
+typedef $$TemplateDividesTableCreateCompanionBuilder =
+    TemplateDividesCompanion Function({
+      Value<int> id,
+      required int template,
+      required int position,
+      required String name,
+      required DivideIcon icon,
+      required DivideColour colour,
+      required DivideKind kind,
+      Value<int?> fixedCents,
+      Value<int?> percentPoints,
+    });
+typedef $$TemplateDividesTableUpdateCompanionBuilder =
+    TemplateDividesCompanion Function({
+      Value<int> id,
+      Value<int> template,
+      Value<int> position,
+      Value<String> name,
+      Value<DivideIcon> icon,
+      Value<DivideColour> colour,
+      Value<DivideKind> kind,
+      Value<int?> fixedCents,
+      Value<int?> percentPoints,
+    });
+
+final class $$TemplateDividesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $TemplateDividesTable, TemplateDivide> {
+  $$TemplateDividesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TemplatesTable _templateTable(_$AppDatabase db) =>
+      db.templates.createAlias('template_divides__template__templates__id');
+
+  $$TemplatesTableProcessedTableManager get template {
+    final $_column = $_itemColumn<int>('template')!;
+
+    final manager = $$TemplatesTableTableManager(
+      $_db,
+      $_db.templates,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_templateTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$TemplateItemsTable, List<TemplateItem>>
+  _templateItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.templateItems,
+    aliasName: 'template_divides__id__template_items__divide',
+  );
+
+  $$TemplateItemsTableProcessedTableManager get templateItemsRefs {
+    final manager = $$TemplateItemsTableTableManager(
+      $_db,
+      $_db.templateItems,
+    ).filter((f) => f.divide.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_templateItemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$TemplateDividesTableFilterComposer
+    extends Composer<_$AppDatabase, $TemplateDividesTable> {
+  $$TemplateDividesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DivideIcon, DivideIcon, String> get icon =>
+      $composableBuilder(
+        column: $table.icon,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<DivideColour, DivideColour, String>
+  get colour => $composableBuilder(
+    column: $table.colour,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DivideKind, DivideKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get fixedCents => $composableBuilder(
+    column: $table.fixedCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get percentPoints => $composableBuilder(
+    column: $table.percentPoints,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TemplatesTableFilterComposer get template {
+    final $$TemplatesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.template,
+      referencedTable: $db.templates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplatesTableFilterComposer(
+            $db: $db,
+            $table: $db.templates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> templateItemsRefs(
+    Expression<bool> Function($$TemplateItemsTableFilterComposer f) f,
+  ) {
+    final $$TemplateItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.templateItems,
+      getReferencedColumn: (t) => t.divide,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplateItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.templateItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$TemplateDividesTableOrderingComposer
+    extends Composer<_$AppDatabase, $TemplateDividesTable> {
+  $$TemplateDividesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get colour => $composableBuilder(
+    column: $table.colour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fixedCents => $composableBuilder(
+    column: $table.fixedCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get percentPoints => $composableBuilder(
+    column: $table.percentPoints,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TemplatesTableOrderingComposer get template {
+    final $$TemplatesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.template,
+      referencedTable: $db.templates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplatesTableOrderingComposer(
+            $db: $db,
+            $table: $db.templates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TemplateDividesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TemplateDividesTable> {
+  $$TemplateDividesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DivideIcon, String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DivideColour, String> get colour =>
+      $composableBuilder(column: $table.colour, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DivideKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get fixedCents => $composableBuilder(
+    column: $table.fixedCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get percentPoints => $composableBuilder(
+    column: $table.percentPoints,
+    builder: (column) => column,
+  );
+
+  $$TemplatesTableAnnotationComposer get template {
+    final $$TemplatesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.template,
+      referencedTable: $db.templates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplatesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.templates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> templateItemsRefs<T extends Object>(
+    Expression<T> Function($$TemplateItemsTableAnnotationComposer a) f,
+  ) {
+    final $$TemplateItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.templateItems,
+      getReferencedColumn: (t) => t.divide,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplateItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.templateItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$TemplateDividesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TemplateDividesTable,
+          TemplateDivide,
+          $$TemplateDividesTableFilterComposer,
+          $$TemplateDividesTableOrderingComposer,
+          $$TemplateDividesTableAnnotationComposer,
+          $$TemplateDividesTableCreateCompanionBuilder,
+          $$TemplateDividesTableUpdateCompanionBuilder,
+          (TemplateDivide, $$TemplateDividesTableReferences),
+          TemplateDivide,
+          PrefetchHooks Function({bool template, bool templateItemsRefs})
+        > {
+  $$TemplateDividesTableTableManager(
+    _$AppDatabase db,
+    $TemplateDividesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TemplateDividesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TemplateDividesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TemplateDividesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> template = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DivideIcon> icon = const Value.absent(),
+                Value<DivideColour> colour = const Value.absent(),
+                Value<DivideKind> kind = const Value.absent(),
+                Value<int?> fixedCents = const Value.absent(),
+                Value<int?> percentPoints = const Value.absent(),
+              }) => TemplateDividesCompanion(
+                id: id,
+                template: template,
+                position: position,
+                name: name,
+                icon: icon,
+                colour: colour,
+                kind: kind,
+                fixedCents: fixedCents,
+                percentPoints: percentPoints,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int template,
+                required int position,
+                required String name,
+                required DivideIcon icon,
+                required DivideColour colour,
+                required DivideKind kind,
+                Value<int?> fixedCents = const Value.absent(),
+                Value<int?> percentPoints = const Value.absent(),
+              }) => TemplateDividesCompanion.insert(
+                id: id,
+                template: template,
+                position: position,
+                name: name,
+                icon: icon,
+                colour: colour,
+                kind: kind,
+                fixedCents: fixedCents,
+                percentPoints: percentPoints,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TemplateDividesTable, TemplateDivide>(table),
+                  $$TemplateDividesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({template = false, templateItemsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (templateItemsRefs) db.templateItems,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (template) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.template,
+                            referencedTable: $$TemplateDividesTableReferences
+                                ._templateTable(db),
+                            referencedColumn: $$TemplateDividesTableReferences
+                                ._templateTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (templateItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TemplateDivide,
+                          $TemplateDividesTable,
+                          TemplateItem,
+                          $TemplateItemsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TemplateDividesTableReferences
+                              ._templateItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TemplateDividesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).templateItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'divide',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$TemplateDividesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TemplateDividesTable,
+      TemplateDivide,
+      $$TemplateDividesTableFilterComposer,
+      $$TemplateDividesTableOrderingComposer,
+      $$TemplateDividesTableAnnotationComposer,
+      $$TemplateDividesTableCreateCompanionBuilder,
+      $$TemplateDividesTableUpdateCompanionBuilder,
+      (TemplateDivide, $$TemplateDividesTableReferences),
+      TemplateDivide,
+      PrefetchHooks Function({bool template, bool templateItemsRefs})
+    >;
+typedef $$TemplateItemsTableCreateCompanionBuilder =
+    TemplateItemsCompanion Function({
+      Value<int> id,
+      required int divide,
+      required String name,
+      Value<int?> cents,
+    });
+typedef $$TemplateItemsTableUpdateCompanionBuilder =
+    TemplateItemsCompanion Function({
+      Value<int> id,
+      Value<int> divide,
+      Value<String> name,
+      Value<int?> cents,
+    });
+
+final class $$TemplateItemsTableReferences
+    extends BaseReferences<_$AppDatabase, $TemplateItemsTable, TemplateItem> {
+  $$TemplateItemsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TemplateDividesTable _divideTable(_$AppDatabase db) => db
+      .templateDivides
+      .createAlias('template_items__divide__template_divides__id');
+
+  $$TemplateDividesTableProcessedTableManager get divide {
+    final $_column = $_itemColumn<int>('divide')!;
+
+    final manager = $$TemplateDividesTableTableManager(
+      $_db,
+      $_db.templateDivides,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_divideTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TemplateItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $TemplateItemsTable> {
+  $$TemplateItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cents => $composableBuilder(
+    column: $table.cents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TemplateDividesTableFilterComposer get divide {
+    final $$TemplateDividesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.divide,
+      referencedTable: $db.templateDivides,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplateDividesTableFilterComposer(
+            $db: $db,
+            $table: $db.templateDivides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TemplateItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TemplateItemsTable> {
+  $$TemplateItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cents => $composableBuilder(
+    column: $table.cents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TemplateDividesTableOrderingComposer get divide {
+    final $$TemplateDividesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.divide,
+      referencedTable: $db.templateDivides,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplateDividesTableOrderingComposer(
+            $db: $db,
+            $table: $db.templateDivides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TemplateItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TemplateItemsTable> {
+  $$TemplateItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get cents =>
+      $composableBuilder(column: $table.cents, builder: (column) => column);
+
+  $$TemplateDividesTableAnnotationComposer get divide {
+    final $$TemplateDividesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.divide,
+      referencedTable: $db.templateDivides,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplateDividesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.templateDivides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TemplateItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TemplateItemsTable,
+          TemplateItem,
+          $$TemplateItemsTableFilterComposer,
+          $$TemplateItemsTableOrderingComposer,
+          $$TemplateItemsTableAnnotationComposer,
+          $$TemplateItemsTableCreateCompanionBuilder,
+          $$TemplateItemsTableUpdateCompanionBuilder,
+          (TemplateItem, $$TemplateItemsTableReferences),
+          TemplateItem,
+          PrefetchHooks Function({bool divide})
+        > {
+  $$TemplateItemsTableTableManager(_$AppDatabase db, $TemplateItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TemplateItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TemplateItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TemplateItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> divide = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int?> cents = const Value.absent(),
+              }) => TemplateItemsCompanion(
+                id: id,
+                divide: divide,
+                name: name,
+                cents: cents,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int divide,
+                required String name,
+                Value<int?> cents = const Value.absent(),
+              }) => TemplateItemsCompanion.insert(
+                id: id,
+                divide: divide,
+                name: name,
+                cents: cents,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TemplateItemsTable, TemplateItem>(table),
+                  $$TemplateItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({divide = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (divide) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.divide,
+                        referencedTable: $$TemplateItemsTableReferences
+                            ._divideTable(db),
+                        referencedColumn: $$TemplateItemsTableReferences
+                            ._divideTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TemplateItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TemplateItemsTable,
+      TemplateItem,
+      $$TemplateItemsTableFilterComposer,
+      $$TemplateItemsTableOrderingComposer,
+      $$TemplateItemsTableAnnotationComposer,
+      $$TemplateItemsTableCreateCompanionBuilder,
+      $$TemplateItemsTableUpdateCompanionBuilder,
+      (TemplateItem, $$TemplateItemsTableReferences),
+      TemplateItem,
+      PrefetchHooks Function({bool divide})
+    >;
 typedef $$MonthsTableCreateCompanionBuilder = MonthsCompanion Function({
   Value<int> id,
   Value<int?> salaryCents,
   Value<DateTime?> salaryAddedAt,
+  Value<int?> template,
 });
 typedef $$MonthsTableUpdateCompanionBuilder = MonthsCompanion Function({
   Value<int> id,
   Value<int?> salaryCents,
   Value<DateTime?> salaryAddedAt,
+  Value<int?> template,
 });
 
 final class $$MonthsTableReferences
     extends BaseReferences<_$AppDatabase, $MonthsTable, MonthRow> {
   $$MonthsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $TemplatesTable _templateTable(_$AppDatabase db) =>
+      db.templates.createAlias('months__template__templates__id');
+
+  $$TemplatesTableProcessedTableManager? get template {
+    final $_column = $_itemColumn<int>('template');
+    if ($_column == null) return null;
+    final manager = $$TemplatesTableTableManager(
+      $_db,
+      $_db.templates,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_templateTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$IncomesTable, List<Income>> _incomesRefsTable(
     _$AppDatabase db,
@@ -2349,6 +4722,29 @@ class $$MonthsTableFilterComposer
     column: $table.salaryAddedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$TemplatesTableFilterComposer get template {
+    final $$TemplatesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.template,
+      referencedTable: $db.templates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplatesTableFilterComposer(
+            $db: $db,
+            $table: $db.templates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> incomesRefs(
     Expression<bool> Function($$IncomesTableFilterComposer f) f,
@@ -2449,6 +4845,29 @@ class $$MonthsTableOrderingComposer
     column: $table.salaryAddedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$TemplatesTableOrderingComposer get template {
+    final $$TemplatesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.template,
+      referencedTable: $db.templates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplatesTableOrderingComposer(
+            $db: $db,
+            $table: $db.templates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$MonthsTableAnnotationComposer
@@ -2472,6 +4891,29 @@ class $$MonthsTableAnnotationComposer
     column: $table.salaryAddedAt,
     builder: (column) => column,
   );
+
+  $$TemplatesTableAnnotationComposer get template {
+    final $$TemplatesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.template,
+      referencedTable: $db.templates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TemplatesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.templates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<T> incomesRefs<T extends Object>(
     Expression<T> Function($$IncomesTableAnnotationComposer a) f,
@@ -2563,6 +5005,7 @@ class $$MonthsTableTableManager
           (MonthRow, $$MonthsTableReferences),
           MonthRow,
           PrefetchHooks Function({
+            bool template,
             bool incomesRefs,
             bool dividesRefs,
             bool entriesRefs,
@@ -2584,20 +5027,24 @@ class $$MonthsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<int?> salaryCents = const Value.absent(),
                 Value<DateTime?> salaryAddedAt = const Value.absent(),
+                Value<int?> template = const Value.absent(),
               }) => MonthsCompanion(
                 id: id,
                 salaryCents: salaryCents,
                 salaryAddedAt: salaryAddedAt,
+                template: template,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 Value<int?> salaryCents = const Value.absent(),
                 Value<DateTime?> salaryAddedAt = const Value.absent(),
+                Value<int?> template = const Value.absent(),
               }) => MonthsCompanion.insert(
                 id: id,
                 salaryCents: salaryCents,
                 salaryAddedAt: salaryAddedAt,
+                template: template,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -2609,6 +5056,7 @@ class $$MonthsTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
+                template = false,
                 incomesRefs = false,
                 dividesRefs = false,
                 entriesRefs = false,
@@ -2620,7 +5068,36 @@ class $$MonthsTableTableManager
                     if (dividesRefs) db.divides,
                     if (entriesRefs) db.entries,
                   ],
-                  addJoins: null,
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (template) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.template,
+                            referencedTable: $$MonthsTableReferences
+                                ._templateTable(db),
+                            referencedColumn: $$MonthsTableReferences
+                                ._templateTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (incomesRefs)
@@ -2704,6 +5181,7 @@ typedef $$MonthsTableProcessedTableManager =
       (MonthRow, $$MonthsTableReferences),
       MonthRow,
       PrefetchHooks Function({
+        bool template,
         bool incomesRefs,
         bool dividesRefs,
         bool entriesRefs,
@@ -4645,6 +7123,12 @@ typedef $$SettingsTableProcessedTableManager =
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
+  $$TemplatesTableTableManager get templates =>
+      $$TemplatesTableTableManager(_db, _db.templates);
+  $$TemplateDividesTableTableManager get templateDivides =>
+      $$TemplateDividesTableTableManager(_db, _db.templateDivides);
+  $$TemplateItemsTableTableManager get templateItems =>
+      $$TemplateItemsTableTableManager(_db, _db.templateItems);
   $$MonthsTableTableManager get months =>
       $$MonthsTableTableManager(_db, _db.months);
   $$IncomesTableTableManager get incomes =>

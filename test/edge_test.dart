@@ -226,7 +226,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
         await tester.tap(find.text('Restore a backup'));
-        for (var i = 0; i < 20; i++) {
+        final sheet = find.text('Replace with the backup');
+        for (var i = 0; i < 500 && sheet.evaluate().isEmpty; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
           await tester.pump();
         }

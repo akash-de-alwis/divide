@@ -17,6 +17,7 @@ class AmountPreview extends StatelessWidget {
     required this.onChanged,
     this.isPercent = false,
     this.divide,
+    this.ofMonth = true,
   });
 
   final AmountEntry entry;
@@ -31,6 +32,9 @@ class AmountPreview extends StatelessWidget {
   /// The id of the divide the amount belongs to.
   final int? divide;
 
+  /// Whether the calculator may use and change the divides of [month].
+  final bool ofMonth;
+
   Future<void> _calculate(BuildContext context) async {
     final amount = await calculateAmount(
       context,
@@ -38,6 +42,7 @@ class AmountPreview extends StatelessWidget {
       entry: entry,
       isPercent: isPercent,
       divide: divide,
+      ofMonth: ofMonth,
     );
     if (amount != null && context.mounted) onChanged(amount);
   }

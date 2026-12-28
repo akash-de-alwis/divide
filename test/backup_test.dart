@@ -45,6 +45,9 @@ Future<AppStore> filledStore() async {
     );
   }
   await store.saveCurrency('€');
+  await store.saveMonthAsTemplate(december, 'Normal month');
+  await store.saveMonthAsTemplate(december, 'Festival month');
+  await store.setDefaultTemplate(store.templates.last.id);
   return store;
 }
 
@@ -52,7 +55,12 @@ Future<AppStore> filledStore() async {
 Future<String> contentOf(AppStore store) async {
   final data = (await readBackup(await store.makeBackup())).data;
   return [
-    data.months.map((m) => (m.id, m.salaryCents, m.salaryAddedAt?.toUtc())),
+    data.templates,
+    data.templateDivides,
+    data.templateItems,
+    data.months.map(
+      (m) => (m.id, m.salaryCents, m.salaryAddedAt?.toUtc(), m.template),
+    ),
     data.incomes.map((i) => (i.id, i.month, i.cents, i.note)),
     data.divides,
     data.subItems,
@@ -76,6 +84,13 @@ void main() {
     expect(other.currency, '€');
     expect(other.lastBackup, DateTime(2026, 12, 25));
     expect(await contentOf(other), await contentOf(store));
+    expect(
+      [for (final t in other.templates) (t.name, t.isDefault)],
+      [('Festival month', true), ('Normal month', false)],
+    );
+    expect(other.templates.first.divides.first.items, [
+      (name: 'Rice', cents: 20000),
+    ]);
     // New rows still get ids of their own.
     await other.addIncome(december, 7, '');
     expect(other.record(december).incomes, hasLength(2));
@@ -92,7 +107,9 @@ void main() {
     expect(store.name, 'Nimal');
     expect(store.record(const Month(2025, 1)).isEmpty, isTrue);
     expect(store.record(december).divides, hasLength(2));
+    expect(store.templates, hasLength(2));
     await undo();
+    expect(store.templates, isEmpty);
     expect(store.name, 'Kamala');
     expect(store.lastBackup, isNull);
     expect(await contentOf(store), before);
@@ -223,14 +240,17 @@ void main() {
       });
     }
 
-    Future<void> tap(WidgetTester tester, String text) async {
+    /// Taps [text] and waits until it leads to [then], if that is given.
+    Future<void> tap(WidgetTester tester, String text, [String? then]) async {
       final target = find.text(text).last;
       await tester.ensureVisible(target);
       await tester.pumpAndSettle();
       // Files are read outside the test's own clock.
       await tester.runAsync(() async {
         await tester.tap(target);
-        for (var i = 0; i < 20; i++) {
+        bool waiting() =>
+            then != null && find.textContaining(then).evaluate().isEmpty;
+        for (var i = 0; i < 20 || i < 500 && waiting(); i++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
           await tester.pump();
         }
@@ -256,7 +276,7 @@ void main() {
       await tap(tester, 'Choose where to save');
       expect(store!.lastBackup, isNull);
       answer = true;
-      await tap(tester, 'Choose where to save');
+      await tap(tester, 'Choose where to save', 'Backup saved.');
       expect(find.text('Backup saved.'), findsOneWidget);
       expect(find.text('Last: Today'), findsOneWidget);
       final {'name': name, 'bytes': bytes} = calls.last.arguments as Map;
@@ -275,22 +295,22 @@ void main() {
       await store.saveSalary(november, 100);
       await startApp(tester, store: store);
       await openSettings(tester);
-      await tap(tester, 'Restore a backup');
+      await tap(tester, 'Restore a backup', 'Cancel');
       expect(find.text('2 months, 4 entries'), findsOneWidget);
       expect(find.text('1 month, 0 entries'), findsOneWidget);
       expect(find.textContaining('replaces everything'), findsOneWidget);
       await tap(tester, 'Cancel');
       expect(store.name, 'Kamala');
 
-      await tap(tester, 'Restore a backup');
-      await tap(tester, 'Replace with the backup');
+      await tap(tester, 'Restore a backup', 'Replace with the backup');
+      await tap(tester, 'Replace with the backup', 'is restored');
       expect(store.name, 'Nimal');
       expect(find.text('Your backup is restored.'), findsOneWidget);
       await tap(tester, 'Undo');
       expect(store.name, 'Kamala');
 
       answer = Uint8List(200);
-      await tap(tester, 'Restore a backup');
+      await tap(tester, 'Restore a backup', 'not a DIVIDE');
       expect(find.textContaining('not a DIVIDE backup'), findsOneWidget);
     });
 
@@ -300,9 +320,9 @@ void main() {
       answer = await tester.runAsync(other!.makeBackup);
       final store = await openStore(name: null);
       await startApp(tester, store: store);
-      await tap(tester, 'Restore a backup');
+      await tap(tester, 'Restore a backup', 'In the backup of');
       expect(find.textContaining('replaces everything'), findsNothing);
-      await tap(tester, 'Restore');
+      await tap(tester, 'Restore', 'Money remaining');
       expect(store.name, 'Nimal');
       expect(find.text('Money remaining'), findsOneWidget);
     });

@@ -15,6 +15,7 @@ Personal Android app that tracks how the owner's monthly salary is divided and s
 4. A full report for every month.
 5. Very smooth animations, using 120Hz/144Hz when the phone supports it.
 6. In-app updates whenever the code changes.
+7. Templates: sets of divides, inside the Divides tab, that can start any month.
 
 ## Technical rules
 
@@ -43,6 +44,12 @@ It updates the version, build number (major x 10000 + minor x 100 + patch) and `
 The installed app reads the latest GitHub Release, so a release reaches the owner's phone the next time the app checks (once a day, or Settings > Check for updates). The repository must stay public for this to work. Keep the `.apk` in the release and the lines under each version in `CHANGELOG.md` simple `- ` bullets.
 
 In-app updating lives in `lib/update/` and `UpdateInstaller.kt`. Test it on the emulator before changing it: a broken updater cannot repair itself.
+
+## Templates
+
+- A template has its own tables and never holds salary or costs. Months copy from it; a month only remembers which one it came from (`Months.template`), for the "Update template" button. Nothing else may link them.
+- Using a template never deletes an entry, or a divide that has one. `usePlans` checks this in the database itself.
+- `PlanScreen` edits divides that are not saved yet: a template, or a month that needs more than its income. Its sheets must not reach a real month, so they open the calculator without the quick buttons (`ofMonth: false`).
 
 ## Backup and app lock
 

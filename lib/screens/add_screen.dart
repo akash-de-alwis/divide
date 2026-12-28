@@ -16,6 +16,7 @@ import '../widgets/spent_bar.dart';
 import 'calculator_screen.dart';
 import 'day_sheet.dart';
 import 'divide_sheets.dart';
+import 'template_sheets.dart';
 import 'month_sheet.dart';
 import 'sheets.dart';
 
@@ -537,6 +538,8 @@ class _DivideChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final chosen = this.chosen;
     final copyFrom = context.store.monthToCopy(month);
+    final suggested = context.store.templates.firstOrNull;
+    final template = (suggested?.isDefault ?? false) ? suggested : null;
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -562,6 +565,13 @@ class _DivideChoice extends StatelessWidget {
                   ]
                 : [
                     for (final divide in divides) _pill(divide),
+                    if (divides.isEmpty && template != null)
+                      DarkPill(
+                        icon: Icons.bookmarks_outlined,
+                        label: 'Use ${template.name}',
+                        onTap: () =>
+                            startWithTemplate(context, month, template),
+                      ),
                     if (divides.isEmpty && copyFrom != null)
                       DarkPill(
                         icon: Icons.copy_all_rounded,
@@ -569,7 +579,7 @@ class _DivideChoice extends StatelessWidget {
                         onTap: () =>
                             context.readStore.copyDivides(copyFrom, month),
                       )
-                    else if (divides.isEmpty)
+                    else if (divides.isEmpty && template == null)
                       DarkPill(
                         icon: Icons.add_rounded,
                         label: 'Create a divide',
