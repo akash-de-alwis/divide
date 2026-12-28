@@ -1,5 +1,16 @@
 # What changed
 
+## 1.2.0
+
+- Templates: save a set of divides with their sub-items, icons, colours and amounts, and use it for any month. Your salary and costs are never saved in a template.
+- Open Divides and tap Templates to create one from scratch, or tap Save this month as template.
+- Keep several, such as Normal month and Festival month. You can rename, edit, duplicate and delete them, and choose one as the default.
+- A new month now lets you choose: a template, a copy of last month, or start empty.
+- If a template needs more than the month's income, DIVIDE warns you and lets you change it before anything is saved.
+- If the month already has divides, you choose to add only the missing ones or replace them. Costs are never deleted, and a divide with costs always stays.
+- Changing a month never changes its template, unless you tap Update template. Changing a template never changes your months.
+- All your saved months stay exactly as they are.
+
 ## 1.1.0
 
 - New divides are Auto: the amount is always the total of the sub-items, and changes when you add, edit or remove one.
